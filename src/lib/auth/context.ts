@@ -20,7 +20,7 @@ export async function loadAuthContext(
   const [profileResult, shopResult] = await Promise.all([
     supabase
       .from("profiles")
-      .select("role, onboarded")
+      .select("role, onboarded, card_type")
       .eq("id", userId)
       .maybeSingle(),
     supabase
@@ -36,6 +36,7 @@ export async function loadAuthContext(
   return {
     role: profile.role,
     onboarded: profile.onboarded,
+    hasCardType: profile.card_type !== null,
     shopStatus: shopResult.data?.status ?? null,
   };
 }

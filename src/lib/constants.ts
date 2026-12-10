@@ -92,3 +92,16 @@ export type KeralaDistrict = (typeof KERALA_DISTRICTS)[number];
 
 export const LANGUAGES = ["en", "ml"] as const;
 export type Language = (typeof LANGUAGES)[number];
+
+/** Supabase Storage buckets (created in the storage migration). */
+export const STORAGE_BUCKETS = {
+  shopPhotos: "shop-photos",
+  banners: "banners",
+} as const;
+
+export function isKeralaDistrict(value: unknown): value is KeralaDistrict {
+  return (
+    typeof value === "string" &&
+    (KERALA_DISTRICTS as readonly string[]).includes(value)
+  );
+}

@@ -13,6 +13,8 @@ export type ShopStatus = Database["public"]["Enums"]["shop_status"];
 export type AuthContext = {
   role: UserRole;
   onboarded: boolean;
+  /** True once the customer onboarding form is saved (card type chosen). */
+  hasCardType: boolean;
   /** Status of the shop this person OWNS, or null if they own none. */
   shopStatus: ShopStatus | null;
 };
@@ -69,7 +71,10 @@ export function homePathFor(ctx: AuthContext): string {
 
   // role = user
   if (ctx.shopStatus !== null) return "/register-shop/status"; // pending/rejected owner (Phase 2 Q1)
-  if (!ctx.onboarded) return "/onboarding";
+  if (!ctx.onboarded) {
+    // Form saved but no shop picked yet -> continue at shop selection (Phase 3 Q3).
+    return ctx.hasCardType ? "/shops/select" : "/onboarding";
+  }
   return "/home";
 }
 

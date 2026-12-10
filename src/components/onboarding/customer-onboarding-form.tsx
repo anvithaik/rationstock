@@ -1,0 +1,241 @@
+"use client";
+
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2Icon, LocateFixedIcon, MapPinIcon, XIcon } from "lucide-react";
+import { Controller, useForm, useWatch } from "react-hook-form";
+import { toast } from "sonner";
+
+import { saveCustomerProfile } from "@/actions/onboarding";
+import { CardTypePicker } from "@/components/onboarding/card-type-picker";
+import { NativeSelect } from "@/components/shared/native-select";
+import { Button } from "@/components/ui/button";
+import {
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  FieldLegend,
+  FieldSet,
+} from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { useCurrentLocation } from "@/hooks/use-current-location";
+import { KERALA_DISTRICTS } from "@/lib/constants";
+import { cn } from "@/lib/utils";
+import {
+  customerOnboardingSchema,
+  type CustomerOnboardingInput,
+  type CustomerOnboardingValues,
+} from "@/lib/validations/customer";
+
+const LANGUAGE_OPTIONS = [
+  { value: "en", label: "English" },
+  { value: "ml", label: "മലയാളം" },
+] as const;
+
+export function CustomerOnboardingForm({
+  defaultValues,
+}: {
+  defaultValues: Partial<CustomerOnboardingInput>;
+}) {
+  const form = useForm<
+    CustomerOnboardingInput,
+    unknown,
+    CustomerOnboardingValues
+  >({
+    resolver: zodResolver(customerOnboardingSchema),
+    defaultValues: {
+      district: undefined,
+      place: "",
+      phone: "",
+      lat: null,
+      lng: null,
+      preferredLanguage: "en",
+      ...defaultValues,
+    },
+  });
+  const { errors, isSubmitting } = form.formState;
+  const { state: gps, locate } = useCurrentLocation();
+
+  const lat = useWatch({ control: form.control, name: "lat" });
+  const lng = useWatch({ control: form.control, name: "lng" });
+  const hasLocation = lat !== null && lng !== null;
+
+  async function addLocation() {
+    const position = await locate();
+    if (position) {
+      form.setValue("lat", position.lat, { shouldDirty: true });
+      form.setValue("lng", position.lng, { shouldDirty: true });
+    }
+  }
+
+  function removeLocation() {
+    form.setValue("lat", null, { shouldDirty: true });
+    form.setValue("lng", null, { shouldDirty: true });
+  }
+
+  async function onSubmit(values: CustomerOnboardingValues) {
+    // On success the server redirects to /shops/select.
+    const result = await saveCustomerProfile(values);
+    if (result && !result.ok) toast.error(result.message);
+  }
+
+  return (
+    <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
+      <FieldGroup>
+        <FieldSet>
+          <FieldLegend>Your ration card</FieldLegend>
+          <FieldDescription>
+            Pick the colour of your ration card. You&apos;ll see the stock for
+            this card first.
+          </FieldDescription>
+          <Controller
+            control={form.control}
+            name="cardType"
+            render={({ field, fieldState }) => (
+              <Field data-invalid={fieldState.invalid}>
+                <CardTypePicker
+                  value={field.value}
+                  onChange={field.onChange}
+                  invalid={fieldState.invalid}
+                />
+                <FieldError errors={[fieldState.error]} />
+              </Field>
+            )}
+          />
+        </FieldSet>
+
+        <Field data-invalid={!!errors.district}>
+          <FieldLabel htmlFor="district">District</FieldLabel>
+          <NativeSelect
+            id="district"
+            aria-invalid={!!errors.district}
+            {...form.register("district")}
+          >
+            <option value="">Choose your district</option>
+            {KERALA_DISTRICTS.map((district) => (
+              <option key={district} value={district}>
+                {district}
+              </option>
+            ))}
+          </NativeSelect>
+          <FieldError errors={[errors.district]} />
+        </Field>
+
+        <Field data-invalid={!!errors.place}>
+          <FieldLabel htmlFor="place">Place</FieldLabel>
+          <Input
+            id="place"
+            placeholder="Town or village"
+            autoComplete="address-level2"
+            aria-invalid={!!errors.place}
+            {...form.register("place")}
+          />
+          <FieldError errors={[errors.place]} />
+        </Field>
+
+        <Field>
+          <FieldLabel>Location (optional)</FieldLabel>
+          <FieldDescription>
+            Helps us show the ration shops nearest to you.
+          </FieldDescription>
+          {hasLocation ? (
+            <div className="flex items-center gap-2 rounded-lg border p-3">
+              <MapPinIcon className="size-5 text-primary" aria-hidden />
+              <span className="flex-1 text-sm">Location added</span>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={removeLocation}
+                aria-label="Remove location"
+              >
+                <XIcon />
+              </Button>
+            </div>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={addLocation}
+              disabled={gps.status === "loading"}
+            >
+              {gps.status === "loading" ? (
+                <Loader2Icon className="animate-spin" aria-hidden />
+              ) : (
+                <LocateFixedIcon aria-hidden />
+              )}
+              Use my current location
+            </Button>
+          )}
+          {gps.status === "error" && (
+            <p className="text-sm text-destructive" role="alert">
+              {gps.message}
+            </p>
+          )}
+          <FieldError errors={[errors.lat]} />
+        </Field>
+
+        <Field data-invalid={!!errors.phone}>
+          <FieldLabel htmlFor="phone">Mobile number (optional)</FieldLabel>
+          <Input
+            id="phone"
+            type="tel"
+            inputMode="numeric"
+            autoComplete="tel-national"
+            maxLength={10}
+            placeholder="10-digit mobile number"
+            aria-invalid={!!errors.phone}
+            {...form.register("phone")}
+          />
+          <FieldError errors={[errors.phone]} />
+        </Field>
+
+        <FieldSet>
+          <FieldLegend variant="label">Language</FieldLegend>
+          <Controller
+            control={form.control}
+            name="preferredLanguage"
+            render={({ field }) => (
+              <div
+                role="radiogroup"
+                aria-label="Language"
+                className="grid grid-cols-2 gap-3"
+              >
+                {LANGUAGE_OPTIONS.map((option) => (
+                  <label
+                    key={option.value}
+                    className={cn(
+                      "flex h-11 cursor-pointer items-center justify-center rounded-lg border-2 font-medium has-focus-visible:ring-3 has-focus-visible:ring-ring/50",
+                      field.value === option.value
+                        ? "border-primary bg-primary/5"
+                        : "border-border",
+                    )}
+                  >
+                    <input
+                      type="radio"
+                      className="sr-only"
+                      name={field.name}
+                      value={option.value}
+                      checked={field.value === option.value}
+                      onChange={() => field.onChange(option.value)}
+                    />
+                    {option.label}
+                  </label>
+                ))}
+              </div>
+            )}
+          />
+          <FieldDescription>
+            Full Malayalam screens are added in a later update.
+          </FieldDescription>
+        </FieldSet>
+
+        <Button type="submit" size="lg" disabled={isSubmitting}>
+          {isSubmitting && <Loader2Icon className="animate-spin" aria-hidden />}
+          Save and choose my ration shop
+        </Button>
+      </FieldGroup>
+    </form>
+  );
+}

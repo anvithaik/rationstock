@@ -12,36 +12,50 @@ import {
 const customer: AuthContext = {
   role: "user",
   onboarded: true,
+  hasCardType: true,
   shopStatus: null,
 };
 const newUser: AuthContext = {
   role: "user",
   onboarded: false,
+  hasCardType: false,
+  shopStatus: null,
+};
+/** Saved the customer form, but has not picked a shop yet. */
+const choosingShop: AuthContext = {
+  role: "user",
+  onboarded: false,
+  hasCardType: true,
   shopStatus: null,
 };
 const pendingOwner: AuthContext = {
   role: "user",
   onboarded: false,
+  hasCardType: false,
   shopStatus: "pending",
 };
 const rejectedOwner: AuthContext = {
   role: "user",
   onboarded: false,
+  hasCardType: false,
   shopStatus: "rejected",
 };
 const owner: AuthContext = {
   role: "shop_admin",
   onboarded: false,
+  hasCardType: false,
   shopStatus: "approved",
 };
 const suspendedOwner: AuthContext = {
   role: "shop_admin",
   onboarded: false,
+  hasCardType: false,
   shopStatus: "suspended",
 };
 const admin: AuthContext = {
   role: "super_admin",
   onboarded: false,
+  hasCardType: false,
   shopStatus: null,
 };
 
@@ -77,6 +91,7 @@ describe("homePathFor (where you land after login)", () => {
     ["pending owner", pendingOwner, "/register-shop/status"],
     ["rejected owner", rejectedOwner, "/register-shop/status"],
     ["new user", newUser, "/onboarding"],
+    ["customer who has not picked a shop", choosingShop, "/shops/select"],
     ["onboarded customer", customer, "/home"],
   ])("%s", (_name, ctx, path) => {
     expect(homePathFor(ctx)).toBe(path);
@@ -120,6 +135,13 @@ describe("redirectFor (route protection)", () => {
     expect(redirectFor("/shops/select", newUser)).toBeNull(); // during onboarding
     expect(redirectFor("/onboarding", newUser)).toBeNull();
     expect(redirectFor("/register-shop", newUser)).toBeNull();
+    // may go back and change the card type before picking a shop
+    expect(redirectFor("/onboarding/customer", choosingShop)).toBeNull();
+  });
+
+  it("sends a customer who has not picked a shop to shop selection", () => {
+    expect(redirectFor("/home", choosingShop)).toBe("/shops/select");
+    expect(redirectFor("/login", choosingShop)).toBe("/shops/select");
   });
 
   it("does not show onboarding again after it is finished", () => {
@@ -142,10 +164,17 @@ describe("redirectFor (route protection)", () => {
     ];
     for (const role of roles) {
       for (const onboarded of [true, false]) {
-        for (const shopStatus of statuses) {
-          const ctx: AuthContext = { role, onboarded, shopStatus };
-          const home = homePathFor(ctx);
-          expect(redirectFor(home, ctx), JSON.stringify(ctx)).toBeNull();
+        for (const hasCardType of [true, false]) {
+          for (const shopStatus of statuses) {
+            const ctx: AuthContext = {
+              role,
+              onboarded,
+              hasCardType,
+              shopStatus,
+            };
+            const home = homePathFor(ctx);
+            expect(redirectFor(home, ctx), JSON.stringify(ctx)).toBeNull();
+          }
         }
       }
     }
