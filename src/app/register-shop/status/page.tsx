@@ -84,7 +84,7 @@ function StatusBanner({ shop }: { shop: ShopRow }) {
           tone="red"
           icon={<BanIcon className="size-6" aria-hidden />}
           title="Your shop is suspended"
-          text="Customers can't see your shop right now. Please contact the RationStock Super Admin."
+          text={`Reason: ${shop.suspension_reason ?? "No reason was given."} Customers can't see your shop right now. Please contact the RationStock Super Admin.`}
         />
       );
   }

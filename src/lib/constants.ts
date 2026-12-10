@@ -105,3 +105,35 @@ export function isKeralaDistrict(value: unknown): value is KeralaDistrict {
     (KERALA_DISTRICTS as readonly string[]).includes(value)
   );
 }
+
+/** Units an item can be measured in (same list as the DB check). */
+export const ITEM_UNITS = ["kg", "litre", "packet"] as const;
+export type ItemUnit = (typeof ITEM_UNITS)[number];
+
+export function isItemUnit(value: unknown): value is ItemUnit {
+  return (
+    typeof value === "string" &&
+    (ITEM_UNITS as readonly string[]).includes(value)
+  );
+}
+
+export type ShopStatus = Database["public"]["Enums"]["shop_status"];
+export const SHOP_STATUSES = [
+  "pending",
+  "approved",
+  "rejected",
+  "suspended",
+] as const satisfies readonly ShopStatus[];
+
+export type UserRole = Database["public"]["Enums"]["user_role"];
+export const USER_ROLES = [
+  "user",
+  "shop_admin",
+  "super_admin",
+] as const satisfies readonly UserRole[];
+
+export const ROLE_LABELS: Record<UserRole, string> = {
+  user: "Card holder",
+  shop_admin: "Shop owner",
+  super_admin: "Super Admin",
+};

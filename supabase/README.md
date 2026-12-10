@@ -4,16 +4,17 @@ Everything in the database is created by the SQL files in `migrations/`, applied
 in filename order (the number is the creation timestamp). Running them on an
 empty Supabase project rebuilds the whole database.
 
-| Migration          | What it creates                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------ |
-| `*_enums.sql`      | The 5 enum types                                                                                       |
-| `*_tables.sql`     | 13 tables, CHECK constraints, indexes                                                                  |
-| `*_functions.sql`  | Permission helpers, `approve_shop`, `reject_shop`, `resubmit_shop`, `shop_is_open_now`, `nearby_shops` |
-| `*_rls.sql`        | Table privileges + Row Level Security policies                                                         |
-| `*_triggers.sql`   | Automatic values, audit trail, column-level guards                                                     |
-| `*_seed_items.sql` | The 7 common ration items with voice keywords                                                          |
-| `*_storage.sql`    | `shop-photos` and `banners` buckets + upload policies                                                  |
-| `*_realtime.sql`   | Live updates for the `stock` table                                                                     |
+| Migration                         | What it creates                                                                                        |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `*_enums.sql`                     | The 5 enum types                                                                                       |
+| `*_tables.sql`                    | 13 tables, CHECK constraints, indexes                                                                  |
+| `*_functions.sql`                 | Permission helpers, `approve_shop`, `reject_shop`, `resubmit_shop`, `shop_is_open_now`, `nearby_shops` |
+| `*_rls.sql`                       | Table privileges + Row Level Security policies                                                         |
+| `*_triggers.sql`                  | Automatic values, audit trail, column-level guards                                                     |
+| `*_seed_items.sql`                | The 7 common ration items with voice keywords                                                          |
+| `*_storage.sql`                   | `shop-photos` and `banners` buckets + upload policies                                                  |
+| `*_realtime.sql`                  | Live updates for the `stock` table                                                                     |
+| `*_shop_suspension.sql` (Phase 4) | `shops.suspension_reason`, `suspend_shop`, `reactivate_shop`, `shop_last_stock_updates`                |
 
 ## Entity–relationship diagram
 
@@ -61,7 +62,9 @@ own `role` (trigger `profiles_guard`).
 off days (0 = Sunday … 6 = Saturday). Life cycle: a new registration is always
 `pending`; only the Super Admin can approve or reject. A rejected owner may
 edit everything (including the ARD number) and resubmit. After approval the
-ARD number is read-only.
+ARD number is read-only. The Super Admin can suspend an approved shop with a
+required `suspension_reason` (kept only while suspended — a CHECK constraint)
+and reactivate it later.
 
 **items** — what shops distribute (rice, wheat, sugar, kerosene …), with
 English and Malayalam names, default unit, and `keywords` used by the voice
@@ -115,6 +118,9 @@ change `confirmed`.
 | `approve_shop(shop)`         | Super Admin      | In one transaction: approve, owner → `shop_admin`, create 28 stock rows (7 items × 4 cards) as out of stock |
 | `reject_shop(shop, reason)`  | Super Admin      | Reject a pending shop with a reason                                                                         |
 | `resubmit_shop(shop)`        | Owner            | Rejected → pending again                                                                                    |
+| `suspend_shop(shop, reason)` | Super Admin      | Approved → suspended, with a required reason (hidden from customers)                                        |
+| `reactivate_shop(shop)`      | Super Admin      | Suspended → approved, clears the reason                                                                     |
+| `shop_last_stock_updates()`  | Logged in        | Latest stock change per shop (RLS applies — the Super Admin sees all)                                       |
 | `shop_is_open_now(shop, at)` | Logged in        | Open right now in India time? Checks hours, lunch break, weekly off, holidays                               |
 | `nearby_shops(lat, lng, km)` | Logged in        | Approved shops within `km`, nearest first (Haversine formula)                                               |
 

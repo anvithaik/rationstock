@@ -399,6 +399,7 @@ export type Database = {
           rejection_reason: string | null
           shop_name: string
           status: Database["public"]["Enums"]["shop_status"]
+          suspension_reason: string | null
           taluk: string | null
           updated_at: string
           weekly_off: number[]
@@ -428,6 +429,7 @@ export type Database = {
           rejection_reason?: string | null
           shop_name: string
           status?: Database["public"]["Enums"]["shop_status"]
+          suspension_reason?: string | null
           taluk?: string | null
           updated_at?: string
           weekly_off?: number[]
@@ -456,6 +458,7 @@ export type Database = {
           rejection_reason?: string | null
           shop_name?: string
           status?: Database["public"]["Enums"]["shop_status"]
+          suspension_reason?: string | null
           taluk?: string | null
           updated_at?: string
           weekly_off?: number[]
@@ -744,6 +747,7 @@ export type Database = {
         }[]
       }
       owns_shop: { Args: { p_shop_id: string }; Returns: boolean }
+      reactivate_shop: { Args: { p_shop_id: string }; Returns: undefined }
       reject_shop: {
         Args: { p_reason: string; p_shop_id: string }
         Returns: undefined
@@ -752,6 +756,17 @@ export type Database = {
       shop_is_open_now: {
         Args: { p_at?: string; p_shop_id: string }
         Returns: boolean
+      }
+      shop_last_stock_updates: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          last_stock_update: string
+          shop_id: string
+        }[]
+      }
+      suspend_shop: {
+        Args: { p_reason: string; p_shop_id: string }
+        Returns: undefined
       }
     }
     Enums: {

@@ -147,6 +147,7 @@ describe("toShopDetails (form -> database)", () => {
       photo_url: null,
       status: "rejected",
       rejection_reason: "Wrong ARD number",
+      suspension_reason: null,
       approved_by: null,
       approved_at: null,
       created_at: "2026-12-10T00:00:00Z",
