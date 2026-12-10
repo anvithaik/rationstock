@@ -7,7 +7,12 @@ import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
-import { registerShop, resubmitShop, saveShopPhoto } from "@/actions/shops";
+import {
+  registerShop,
+  resubmitShop,
+  saveShopPhoto,
+  updateShopProfile,
+} from "@/actions/shops";
 import { LocationPicker } from "@/components/shared/location-picker";
 import { NativeSelect } from "@/components/shared/native-select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -42,6 +47,13 @@ type Props =
   | { mode: "create"; defaultValues: Partial<ShopFormInput> }
   | {
       mode: "resubmit";
+      shopId: string;
+      defaultValues: ShopFormDefaults;
+      currentPhotoUrl: string | null;
+    }
+  | {
+      /** Dashboard Profile: ARD read-only, no declaration (Phase 5). */
+      mode: "profile";
       shopId: string;
       defaultValues: ShopFormDefaults;
       currentPhotoUrl: string | null;
@@ -130,6 +142,22 @@ export function ShopRegistrationForm(props: Props) {
   async function onSubmit(values: ShopFormValues) {
     setFormError(null);
 
+    if (props.mode === "profile") {
+      const result = await updateShopProfile(values);
+      if (!result.ok) {
+        setFormError(result.message);
+        return;
+      }
+      if (photo && !(await uploadPhoto(props.shopId))) {
+        toast.warning("Details saved, but the photo could not be uploaded.");
+      } else {
+        toast.success("Shop details saved.");
+      }
+      setPhoto(null);
+      router.refresh();
+      return;
+    }
+
     if (props.mode === "resubmit") {
       // Upload first: once resubmitted (pending) the shop is read-only.
       if (photo && !(await uploadPhoto(props.shopId))) {
@@ -170,9 +198,10 @@ export function ShopRegistrationForm(props: Props) {
 
   const currentPhoto =
     photoPreview ??
-    (props.mode === "resubmit" ? props.currentPhotoUrl : null) ??
+    (props.mode !== "create" ? props.currentPhotoUrl : null) ??
     null;
   const busy = isSubmitting || photoBusy;
+  const isProfile = props.mode === "profile";
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
@@ -207,12 +236,15 @@ export function ShopRegistrationForm(props: Props) {
             <Input
               id="ardNumber"
               autoCapitalize="characters"
+              readOnly={isProfile}
+              className={isProfile ? "bg-muted" : undefined}
               aria-invalid={!!errors.ardNumber}
               {...form.register("ardNumber")}
             />
             <FieldDescription>
-              The Authorised Ration Depot number of your shop. It can&apos;t be
-              changed after approval.
+              {isProfile
+                ? "The ARD number can't be changed after approval."
+                : "The Authorised Ration Depot number of your shop. It can't be changed after approval."}
             </FieldDescription>
             <FieldError errors={[errors.ardNumber]} />
           </Field>
@@ -475,27 +507,31 @@ export function ShopRegistrationForm(props: Props) {
         <FieldSeparator />
 
         {/* --------------------------------------------- declaration */}
-        <Controller
-          control={form.control}
-          name="declaration"
-          render={({ field, fieldState }) => (
-            <Field orientation="horizontal" data-invalid={fieldState.invalid}>
-              <Checkbox
-                id="declaration"
-                checked={field.value}
-                onCheckedChange={(checked) => field.onChange(checked === true)}
-                aria-invalid={fieldState.invalid}
-              />
-              <div className="flex flex-col gap-1">
-                <FieldLabel htmlFor="declaration" className="font-normal">
-                  I confirm I am the licensed owner/operator of this ration
-                  shop.
-                </FieldLabel>
-                <FieldError errors={[fieldState.error]} />
-              </div>
-            </Field>
-          )}
-        />
+        {!isProfile && (
+          <Controller
+            control={form.control}
+            name="declaration"
+            render={({ field, fieldState }) => (
+              <Field orientation="horizontal" data-invalid={fieldState.invalid}>
+                <Checkbox
+                  id="declaration"
+                  checked={field.value}
+                  onCheckedChange={(checked) =>
+                    field.onChange(checked === true)
+                  }
+                  aria-invalid={fieldState.invalid}
+                />
+                <div className="flex flex-col gap-1">
+                  <FieldLabel htmlFor="declaration" className="font-normal">
+                    I confirm I am the licensed owner/operator of this ration
+                    shop.
+                  </FieldLabel>
+                  <FieldError errors={[fieldState.error]} />
+                </div>
+              </Field>
+            )}
+          />
+        )}
 
         {formError && (
           <Alert variant="destructive">
@@ -505,9 +541,11 @@ export function ShopRegistrationForm(props: Props) {
 
         <Button type="submit" size="lg" disabled={busy}>
           {isSubmitting && <Loader2Icon className="animate-spin" aria-hidden />}
-          {props.mode === "resubmit"
-            ? "Save and resubmit"
-            : "Submit for approval"}
+          {props.mode === "profile"
+            ? "Save changes"
+            : props.mode === "resubmit"
+              ? "Save and resubmit"
+              : "Submit for approval"}
         </Button>
       </FieldGroup>
     </form>

@@ -21,7 +21,7 @@ import type { ActionResult } from "@/lib/action-result";
 
 /**
  * A button with an "Are you sure?" step, then a server action —
- * used for "Approve" and "Reactivate".
+ * used for "Approve", "Reactivate" and deleting a holiday.
  */
 export function ConfirmActionButton({
   triggerLabel,
@@ -30,6 +30,7 @@ export function ConfirmActionButton({
   confirmLabel,
   successMessage,
   action,
+  triggerVariant = "default",
 }: {
   triggerLabel: string;
   title: string;
@@ -37,6 +38,7 @@ export function ConfirmActionButton({
   confirmLabel: string;
   successMessage: string;
   action: () => Promise<ActionResult>;
+  triggerVariant?: "default" | "outline" | "ghost" | "destructive";
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -57,7 +59,7 @@ export function ConfirmActionButton({
 
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
-      <AlertDialogTrigger render={<Button />}>
+      <AlertDialogTrigger render={<Button variant={triggerVariant} />}>
         {triggerLabel}
       </AlertDialogTrigger>
       <AlertDialogContent>

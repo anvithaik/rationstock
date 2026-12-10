@@ -1,8 +1,6 @@
-import type { Database } from "@/types/database";
 import { cn } from "@/lib/utils";
 import { formatDateIST } from "@/lib/utils/time";
-
-export type StockStatus = Database["public"]["Enums"]["stock_status"];
+import type { StockStatus } from "@/lib/validations/stock";
 
 /** Colours from the UI guidelines: green / amber / red / blue. */
 const STYLES: Record<StockStatus, { label: string; className: string }> = {

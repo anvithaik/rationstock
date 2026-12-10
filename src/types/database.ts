@@ -753,6 +753,7 @@ export type Database = {
         Returns: undefined
       }
       resubmit_shop: { Args: { p_shop_id: string }; Returns: undefined }
+      shop_follower_count: { Args: { p_shop_id: string }; Returns: number }
       shop_is_open_now: {
         Args: { p_at?: string; p_shop_id: string }
         Returns: boolean

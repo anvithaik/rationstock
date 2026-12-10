@@ -3,12 +3,15 @@
 import type { ActionFailure, ActionResult } from "@/lib/action-result";
 import { STORAGE_BUCKETS } from "@/lib/constants";
 import { requireUser } from "@/lib/auth/session";
+import { requireMyApprovedShop } from "@/lib/data/shops";
 import { createClient } from "@/lib/supabase/server";
 import { isShopPhotoPath, storagePathFromPublicUrl } from "@/lib/utils/storage";
 import {
   shopFormSchema,
+  shopProfileSchema,
   shopSaveErrorMessage,
   toShopDetails,
+  toShopProfileUpdate,
   type ShopFormInput,
 } from "@/lib/validations/shop";
 
@@ -89,8 +92,9 @@ export async function resubmitShop(
 
 /**
  * Saves the photo the browser just uploaded to Storage.
- * Allowed for a rejected shop (being fixed) or for a pending shop that has no
- * photo yet (the upload right after registering). Replacing deletes the old file.
+ * Allowed for an approved shop (dashboard Profile, Phase 5), a rejected shop
+ * (being fixed), or a pending shop that has no photo yet (the upload right
+ * after registering). Replacing deletes the old file.
  */
 export async function saveShopPhoto(path: string): Promise<ActionResult> {
   const user = await requireUser();
@@ -105,6 +109,7 @@ export async function saveShopPhoto(path: string): Promise<ActionResult> {
   if (!shop) return { ok: false, message: "Shop not found." };
 
   const canChange =
+    shop.status === "approved" ||
     shop.status === "rejected" ||
     (shop.status === "pending" && shop.photo_url === null);
   if (!canChange) {
@@ -133,5 +138,27 @@ export async function saveShopPhoto(path: string): Promise<ActionResult> {
     await bucket.remove([oldPath]);
   }
 
+  return { ok: true };
+}
+
+/**
+ * Dashboard Profile (Phase 5): an approved owner edits the shop details.
+ * The ARD number is NOT taken from the form (read-only after approval —
+ * the shops_guard trigger blocks it too). No re-approval (Phase 5 Q4).
+ */
+export async function updateShopProfile(
+  input: ShopFormInput,
+): Promise<ActionResult> {
+  const parsed = shopProfileSchema.safeParse(input);
+  if (!parsed.success) return INVALID_FORM;
+
+  const shop = await requireMyApprovedShop();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("shops")
+    .update(toShopProfileUpdate(parsed.data))
+    .eq("id", shop.id);
+
+  if (error) return { ok: false, ...shopSaveErrorMessage(error) };
   return { ok: true };
 }

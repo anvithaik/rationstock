@@ -4,17 +4,18 @@ Everything in the database is created by the SQL files in `migrations/`, applied
 in filename order (the number is the creation timestamp). Running them on an
 empty Supabase project rebuilds the whole database.
 
-| Migration                         | What it creates                                                                                        |
-| --------------------------------- | ------------------------------------------------------------------------------------------------------ |
-| `*_enums.sql`                     | The 5 enum types                                                                                       |
-| `*_tables.sql`                    | 13 tables, CHECK constraints, indexes                                                                  |
-| `*_functions.sql`                 | Permission helpers, `approve_shop`, `reject_shop`, `resubmit_shop`, `shop_is_open_now`, `nearby_shops` |
-| `*_rls.sql`                       | Table privileges + Row Level Security policies                                                         |
-| `*_triggers.sql`                  | Automatic values, audit trail, column-level guards                                                     |
-| `*_seed_items.sql`                | The 7 common ration items with voice keywords                                                          |
-| `*_storage.sql`                   | `shop-photos` and `banners` buckets + upload policies                                                  |
-| `*_realtime.sql`                  | Live updates for the `stock` table                                                                     |
-| `*_shop_suspension.sql` (Phase 4) | `shops.suspension_reason`, `suspend_shop`, `reactivate_shop`, `shop_last_stock_updates`                |
+| Migration                             | What it creates                                                                                        |
+| ------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `*_enums.sql`                         | The 5 enum types                                                                                       |
+| `*_tables.sql`                        | 13 tables, CHECK constraints, indexes                                                                  |
+| `*_functions.sql`                     | Permission helpers, `approve_shop`, `reject_shop`, `resubmit_shop`, `shop_is_open_now`, `nearby_shops` |
+| `*_rls.sql`                           | Table privileges + Row Level Security policies                                                         |
+| `*_triggers.sql`                      | Automatic values, audit trail, column-level guards                                                     |
+| `*_seed_items.sql`                    | The 7 common ration items with voice keywords                                                          |
+| `*_storage.sql`                       | `shop-photos` and `banners` buckets + upload policies                                                  |
+| `*_realtime.sql`                      | Live updates for the `stock` table                                                                     |
+| `*_shop_suspension.sql` (Phase 4)     | `shops.suspension_reason`, `suspend_shop`, `reactivate_shop`, `shop_last_stock_updates`                |
+| `*_shop_follower_count.sql` (Phase 5) | `shop_follower_count(shop)` — how many customers chose this shop                                       |
 
 ## Entity–relationship diagram
 
@@ -108,21 +109,22 @@ change `confirmed`.
 
 ## Functions
 
-| Function                     | Who              | What                                                                                                        |
-| ---------------------------- | ---------------- | ----------------------------------------------------------------------------------------------------------- |
-| `is_super_admin()`           | used in policies | Is the caller the Super Admin?                                                                              |
-| `owns_shop(shop)`            | used in policies | Caller owns this shop **and** it is approved                                                                |
-| `is_shop_owner(shop)`        | used in policies | Caller owns this shop (any status)                                                                          |
-| `is_approved_shop(shop)`     | used in policies | Shop is approved                                                                                            |
-| `is_my_selected_shop(shop)`  | used in policies | It is the caller's chosen shop                                                                              |
-| `approve_shop(shop)`         | Super Admin      | In one transaction: approve, owner → `shop_admin`, create 28 stock rows (7 items × 4 cards) as out of stock |
-| `reject_shop(shop, reason)`  | Super Admin      | Reject a pending shop with a reason                                                                         |
-| `resubmit_shop(shop)`        | Owner            | Rejected → pending again                                                                                    |
-| `suspend_shop(shop, reason)` | Super Admin      | Approved → suspended, with a required reason (hidden from customers)                                        |
-| `reactivate_shop(shop)`      | Super Admin      | Suspended → approved, clears the reason                                                                     |
-| `shop_last_stock_updates()`  | Logged in        | Latest stock change per shop (RLS applies — the Super Admin sees all)                                       |
-| `shop_is_open_now(shop, at)` | Logged in        | Open right now in India time? Checks hours, lunch break, weekly off, holidays                               |
-| `nearby_shops(lat, lng, km)` | Logged in        | Approved shops within `km`, nearest first (Haversine formula)                                               |
+| Function                     | Who                      | What                                                                                                        |
+| ---------------------------- | ------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| `is_super_admin()`           | used in policies         | Is the caller the Super Admin?                                                                              |
+| `owns_shop(shop)`            | used in policies         | Caller owns this shop **and** it is approved                                                                |
+| `is_shop_owner(shop)`        | used in policies         | Caller owns this shop (any status)                                                                          |
+| `is_approved_shop(shop)`     | used in policies         | Shop is approved                                                                                            |
+| `is_my_selected_shop(shop)`  | used in policies         | It is the caller's chosen shop                                                                              |
+| `approve_shop(shop)`         | Super Admin              | In one transaction: approve, owner → `shop_admin`, create 28 stock rows (7 items × 4 cards) as out of stock |
+| `reject_shop(shop, reason)`  | Super Admin              | Reject a pending shop with a reason                                                                         |
+| `resubmit_shop(shop)`        | Owner                    | Rejected → pending again                                                                                    |
+| `suspend_shop(shop, reason)` | Super Admin              | Approved → suspended, with a required reason (hidden from customers)                                        |
+| `reactivate_shop(shop)`      | Super Admin              | Suspended → approved, clears the reason                                                                     |
+| `shop_last_stock_updates()`  | Logged in                | Latest stock change per shop (RLS applies — the Super Admin sees all)                                       |
+| `shop_follower_count(shop)`  | Shop owner / Super Admin | Number of customers who selected this shop (others get null)                                                |
+| `shop_is_open_now(shop, at)` | Logged in                | Open right now in India time? Checks hours, lunch break, weekly off, holidays                               |
+| `nearby_shops(lat, lng, km)` | Logged in                | Approved shops within `km`, nearest first (Haversine formula)                                               |
 
 The helpers are `SECURITY DEFINER`: they run with the owner's rights. This
 avoids infinite recursion (a policy on `profiles` that reads `profiles`) and

@@ -21,31 +21,105 @@ type ShopInsert = Database["public"]["Tables"]["shops"]["Insert"];
 
 /** Days for the "weekly off" checkboxes. 0 = Sunday, like JavaScript getDay(). */
 export const WEEK_DAYS = [
-  { value: 0, label: "Sun" },
-  { value: 1, label: "Mon" },
-  { value: 2, label: "Tue" },
-  { value: 3, label: "Wed" },
-  { value: 4, label: "Thu" },
-  { value: 5, label: "Fri" },
-  { value: 6, label: "Sat" },
+  { value: 0, label: "Sun", name: "Sunday" },
+  { value: 1, label: "Mon", name: "Monday" },
+  { value: 2, label: "Tue", name: "Tuesday" },
+  { value: 3, label: "Wed", name: "Wednesday" },
+  { value: 4, label: "Thu", name: "Thursday" },
+  { value: 5, label: "Fri", name: "Friday" },
+  { value: 6, label: "Sat", name: "Saturday" },
 ] as const;
 
 const optionalTime = z.string().refine((v) => v === "" || TIME_REGEX.test(v), {
   error: "Enter a valid time",
 });
 
-export const shopFormSchema = z
-  .object({
-    shopName: z
-      .string()
-      .trim()
-      .min(2, { error: "Enter the shop name" })
-      .max(120),
-    ownerName: z
-      .string()
-      .trim()
-      .min(2, { error: "Enter the owner's name" })
-      .max(120),
+/** Fields shared by registration and the dashboard Profile page. */
+const shopBaseObject = z.object({
+  shopName: z.string().trim().min(2, { error: "Enter the shop name" }).max(120),
+  ownerName: z
+    .string()
+    .trim()
+    .min(2, { error: "Enter the owner's name" })
+    .max(120),
+  mobile: z.string().trim().regex(MOBILE_REGEX, {
+    error: "Enter a 10-digit mobile number starting with 6, 7, 8 or 9",
+  }),
+  phone: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^[0-9][0-9 -]{5,14}$/.test(v), {
+      error: "Enter a valid phone number",
+    }),
+  address: z.string().trim().max(300),
+  place: z
+    .string()
+    .trim()
+    .min(2, { error: "Enter the place (town or village)" })
+    .max(100),
+  taluk: z.string().trim().max(100),
+  district: districtSchema,
+  pincode: z
+    .string()
+    .trim()
+    .refine((v) => v === "" || /^[1-9][0-9]{5}$/.test(v), {
+      error: "Enter a 6-digit pincode",
+    }),
+  lat: z.number({ error: "Set the shop location" }).min(-90).max(90),
+  lng: z.number({ error: "Set the shop location" }).min(-180).max(180),
+  openingTime: z.string().regex(TIME_REGEX, {
+    error: "Enter the opening time",
+  }),
+  closingTime: z.string().regex(TIME_REGEX, {
+    error: "Enter the closing time",
+  }),
+  lunchStart: optionalTime,
+  lunchEnd: optionalTime,
+  weeklyOff: z.array(z.number().int().min(0).max(6)).max(7),
+});
+
+/** Timing rules (both forms): closing after opening, lunch inside hours. */
+function checkTimings(
+  v: z.output<typeof shopBaseObject>,
+  ctx: z.RefinementCtx,
+): void {
+  // "HH:MM" strings compare correctly as text ("08:00" < "13:30").
+  if (v.closingTime <= v.openingTime) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["closingTime"],
+      message: "Closing time must be after opening time",
+    });
+  }
+
+  const hasStart = v.lunchStart !== "";
+  const hasEnd = v.lunchEnd !== "";
+  if (hasStart !== hasEnd) {
+    ctx.addIssue({
+      code: "custom",
+      path: [hasStart ? "lunchEnd" : "lunchStart"],
+      message: "Enter both lunch break times, or leave both empty",
+    });
+  } else if (hasStart && hasEnd) {
+    if (v.lunchEnd <= v.lunchStart) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lunchEnd"],
+        message: "Lunch break must end after it starts",
+      });
+    } else if (v.lunchStart < v.openingTime || v.lunchEnd > v.closingTime) {
+      ctx.addIssue({
+        code: "custom",
+        path: ["lunchStart"],
+        message: "Lunch break must be within opening hours",
+      });
+    }
+  }
+}
+
+/** Registration (/register-shop): adds the ARD number and the declaration. */
+export const shopFormSchema = shopBaseObject
+  .extend({
     ardNumber: z
       .string()
       .trim()
@@ -54,78 +128,19 @@ export const shopFormSchema = z
       .regex(/^[A-Za-z0-9][A-Za-z0-9 /-]*$/, {
         error: "Use only letters, numbers, spaces, / or -",
       }),
-    mobile: z.string().trim().regex(MOBILE_REGEX, {
-      error: "Enter a 10-digit mobile number starting with 6, 7, 8 or 9",
-    }),
-    phone: z
-      .string()
-      .trim()
-      .refine((v) => v === "" || /^[0-9][0-9 -]{5,14}$/.test(v), {
-        error: "Enter a valid phone number",
-      }),
-    address: z.string().trim().max(300),
-    place: z
-      .string()
-      .trim()
-      .min(2, { error: "Enter the place (town or village)" })
-      .max(100),
-    taluk: z.string().trim().max(100),
-    district: districtSchema,
-    pincode: z
-      .string()
-      .trim()
-      .refine((v) => v === "" || /^[1-9][0-9]{5}$/.test(v), {
-        error: "Enter a 6-digit pincode",
-      }),
-    lat: z.number({ error: "Set the shop location" }).min(-90).max(90),
-    lng: z.number({ error: "Set the shop location" }).min(-180).max(180),
-    openingTime: z.string().regex(TIME_REGEX, {
-      error: "Enter the opening time",
-    }),
-    closingTime: z.string().regex(TIME_REGEX, {
-      error: "Enter the closing time",
-    }),
-    lunchStart: optionalTime,
-    lunchEnd: optionalTime,
-    weeklyOff: z.array(z.number().int().min(0).max(6)).max(7),
     declaration: z.boolean().refine((v) => v, {
       error: "Please confirm that you are the licensed owner/operator",
     }),
   })
-  .superRefine((v, ctx) => {
-    // "HH:MM" strings compare correctly as text ("08:00" < "13:30").
-    if (v.closingTime <= v.openingTime) {
-      ctx.addIssue({
-        code: "custom",
-        path: ["closingTime"],
-        message: "Closing time must be after opening time",
-      });
-    }
+  .superRefine(checkTimings);
 
-    const hasStart = v.lunchStart !== "";
-    const hasEnd = v.lunchEnd !== "";
-    if (hasStart !== hasEnd) {
-      ctx.addIssue({
-        code: "custom",
-        path: [hasStart ? "lunchEnd" : "lunchStart"],
-        message: "Enter both lunch break times, or leave both empty",
-      });
-    } else if (hasStart && hasEnd) {
-      if (v.lunchEnd <= v.lunchStart) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["lunchEnd"],
-          message: "Lunch break must end after it starts",
-        });
-      } else if (v.lunchStart < v.openingTime || v.lunchEnd > v.closingTime) {
-        ctx.addIssue({
-          code: "custom",
-          path: ["lunchStart"],
-          message: "Lunch break must be within opening hours",
-        });
-      }
-    }
-  });
+/**
+ * Dashboard Profile (Phase 5): everything except the ARD number, which is
+ * read-only after approval (also enforced by the shops_guard trigger).
+ * Extra keys (ardNumber, declaration) are ignored when parsing.
+ */
+export const shopProfileSchema = shopBaseObject.superRefine(checkTimings);
+export type ShopProfileValues = z.output<typeof shopProfileSchema>;
 
 export type ShopFormInput = z.input<typeof shopFormSchema>;
 export type ShopFormValues = z.output<typeof shopFormSchema>;
@@ -144,12 +159,13 @@ export type ShopDetails = Omit<
   | "updated_at"
 >;
 
-/** Form values -> database columns. */
-export function toShopDetails(v: ShopFormValues): ShopDetails {
+/** Profile values -> database columns (no ARD number). */
+export function toShopProfileUpdate(
+  v: ShopProfileValues,
+): Omit<ShopDetails, "ard_number"> {
   return {
     shop_name: v.shopName,
     owner_name: v.ownerName,
-    ard_number: v.ardNumber.toUpperCase(),
     mobile: v.mobile,
     phone: emptyToNull(v.phone),
     address: emptyToNull(v.address),
@@ -165,6 +181,11 @@ export function toShopDetails(v: ShopFormValues): ShopDetails {
     lunch_break_end: emptyToNull(v.lunchEnd),
     weekly_off: [...new Set(v.weeklyOff)].sort((a, b) => a - b),
   };
+}
+
+/** Registration values -> database columns. */
+export function toShopDetails(v: ShopFormValues): ShopDetails {
+  return { ...toShopProfileUpdate(v), ard_number: v.ardNumber.toUpperCase() };
 }
 
 /** Postgres returns times as "HH:MM:SS"; the time input wants "HH:MM". */
