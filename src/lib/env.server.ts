@@ -1,0 +1,34 @@
+import "server-only";
+
+import { z } from "zod";
+
+import { parseEnv, publicEnvSchema, requiredString } from "@/lib/env";
+
+/**
+ * Server-only environment variables (secrets).
+ * The "server-only" import above makes the build FAIL if a client component
+ * ever imports this file, so secrets can't leak into the browser bundle.
+ */
+export const serverEnvSchema = publicEnvSchema.extend({
+  SUPABASE_SERVICE_ROLE_KEY: requiredString(),
+  GEMINI_API_KEY: requiredString(),
+  GEMINI_MODEL: requiredString(), // e.g. a current Gemini Flash model name
+  VAPID_PRIVATE_KEY: requiredString(),
+  VAPID_SUBJECT: requiredString().regex(
+    /^(mailto:|https:\/\/)/,
+    "must start with mailto: or https://",
+  ),
+  CRON_SECRET: requiredString().min(16, "must be at least 16 characters long"),
+  // Env vars are always strings, so coerce "20" -> 20.
+  AI_DAILY_LIMIT_PER_SHOP: z.coerce.number().int().min(0).default(20),
+});
+
+export type ServerEnv = z.infer<typeof serverEnvSchema>;
+
+let cachedServerEnv: ServerEnv | undefined;
+
+/** Returns validated server env vars. Throws a clear error if any is missing. */
+export function getServerEnv(): ServerEnv {
+  cachedServerEnv ??= parseEnv(serverEnvSchema, process.env);
+  return cachedServerEnv;
+}

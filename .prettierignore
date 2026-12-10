@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+build
+coverage
+package-lock.json
+src/types/database.ts
+supabase/.temp
+supabase/.branches
