@@ -166,3 +166,21 @@ export function describeOpenStatus(status: OpenStatus): {
       };
   }
 }
+
+/** "8:00 AM – 7:00 PM · Lunch 1:00 PM – 2:00 PM · Weekly off: Sunday" */
+export function timingsText(shop: ShopTimings): string {
+  const parts = [
+    `${formatTime12h(shop.opening_time)} – ${formatTime12h(shop.closing_time)}`,
+  ];
+  if (shop.lunch_break_start && shop.lunch_break_end) {
+    parts.push(
+      `Lunch ${formatTime12h(shop.lunch_break_start)} – ${formatTime12h(shop.lunch_break_end)}`,
+    );
+  }
+  const offDays = [...shop.weekly_off]
+    .sort((a, b) => a - b)
+    .map((day) => WEEKDAY_NAMES[day])
+    .filter(Boolean);
+  if (offDays.length > 0) parts.push(`Weekly off: ${offDays.join(", ")}`);
+  return parts.join(" · ");
+}

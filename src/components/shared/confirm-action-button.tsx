@@ -21,7 +21,7 @@ import type { ActionResult } from "@/lib/action-result";
 
 /**
  * A button with an "Are you sure?" step, then a server action —
- * used for "Approve", "Reactivate" and deleting a holiday.
+ * used for "Approve", "Reactivate", deleting a holiday and choosing a shop.
  */
 export function ConfirmActionButton({
   triggerLabel,

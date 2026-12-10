@@ -31,3 +31,15 @@ export function emptyToNull(value: string): string | null {
   const trimmed = value.trim();
   return trimmed === "" ? null : trimmed;
 }
+
+/**
+ * Makes user search text safe for a PostgREST `or=(...)` filter, where
+ * commas, brackets and wildcards have special meaning.
+ */
+export function sanitizeSearch(text: string): string {
+  return text
+    .replace(/[,()*%\\:"']/g, " ")
+    .replace(/\s+/g, " ")
+    .trim()
+    .slice(0, 60);
+}

@@ -10,10 +10,10 @@ import {
 import Link from "next/link";
 import { Suspense } from "react";
 
+import { OpenStatusBadge } from "@/components/shared/open-status-badge";
 import { PageFrame } from "@/components/shared/page-frame";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { cn } from "@/lib/utils";
 import { requireMyApprovedShop } from "@/lib/data/shops";
 import {
   currentTime,
@@ -25,16 +25,9 @@ import { isStockStale, updatedAgo } from "@/lib/utils/freshness";
 import {
   describeOpenStatus,
   getOpenStatus,
-  type OpenStatusTone,
+  timingsText,
 } from "@/lib/utils/open-status";
-import { formatDateIST, formatTime12h } from "@/lib/utils/time";
-import { WEEK_DAYS } from "@/lib/validations/shop";
-
-const TONE_CLASS: Record<OpenStatusTone, string> = {
-  green: "bg-stock-available/15 text-stock-available",
-  amber: "bg-stock-low/20 text-amber-800",
-  red: "bg-stock-out/15 text-stock-out",
-};
+import { formatDateIST } from "@/lib/utils/time";
 
 export default function Page() {
   return (
@@ -101,9 +94,6 @@ async function Overview() {
       ? ratingList.reduce((sum, r) => sum + r.rating, 0) / ratingList.length
       : null;
 
-  const offDays = WEEK_DAYS.filter((day) => shop.weekly_off.includes(day.value))
-    .map((day) => day.name)
-    .join(", ");
   const nextHoliday = holidays[0];
 
   return (
@@ -122,21 +112,9 @@ async function Overview() {
     >
       {/* Open / closed right now (India time) */}
       <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-        <span
-          className={cn(
-            "w-fit rounded-full px-3 py-1 text-base font-semibold",
-            TONE_CLASS[status.tone],
-          )}
-        >
-          {status.text}
-        </span>
+        <OpenStatusBadge status={status} />
         <p className="text-sm text-muted-foreground">
-          Timings: {formatTime12h(shop.opening_time)} –{" "}
-          {formatTime12h(shop.closing_time)}
-          {shop.lunch_break_start && shop.lunch_break_end
-            ? ` · Lunch ${formatTime12h(shop.lunch_break_start)} – ${formatTime12h(shop.lunch_break_end)}`
-            : ""}
-          {offDays ? ` · Weekly off: ${offDays}` : ""}
+          Timings: {timingsText(shop)}
         </p>
         {nextHoliday && (
           <p className="flex items-center gap-2 text-sm">

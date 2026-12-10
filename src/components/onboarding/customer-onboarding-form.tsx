@@ -2,9 +2,11 @@
 
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, LocateFixedIcon, MapPinIcon, XIcon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Controller, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 
+import { updateCustomerProfile } from "@/actions/customer";
 import { saveCustomerProfile } from "@/actions/onboarding";
 import { CardTypePicker } from "@/components/onboarding/card-type-picker";
 import { NativeSelect } from "@/components/shared/native-select";
@@ -35,9 +37,13 @@ const LANGUAGE_OPTIONS = [
 
 export function CustomerOnboardingForm({
   defaultValues,
+  mode = "onboarding",
 }: {
   defaultValues: Partial<CustomerOnboardingInput>;
+  /** "profile": the /profile page — save in place instead of moving on. */
+  mode?: "onboarding" | "profile";
 }) {
+  const router = useRouter();
   const form = useForm<
     CustomerOnboardingInput,
     unknown,
@@ -75,6 +81,17 @@ export function CustomerOnboardingForm({
   }
 
   async function onSubmit(values: CustomerOnboardingValues) {
+    if (mode === "profile") {
+      const result = await updateCustomerProfile(values);
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      toast.success("Profile saved.");
+      form.reset(values);
+      router.refresh();
+      return;
+    }
     // On success the server redirects to /shops/select.
     const result = await saveCustomerProfile(values);
     if (result && !result.ok) toast.error(result.message);
@@ -233,7 +250,9 @@ export function CustomerOnboardingForm({
 
         <Button type="submit" size="lg" disabled={isSubmitting}>
           {isSubmitting && <Loader2Icon className="animate-spin" aria-hidden />}
-          Save and choose my ration shop
+          {mode === "profile"
+            ? "Save changes"
+            : "Save and choose my ration shop"}
         </Button>
       </FieldGroup>
     </form>

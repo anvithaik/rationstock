@@ -1,0 +1,43 @@
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
+
+import { AnnouncementList } from "@/components/customer/announcement-list";
+import { Skeleton } from "@/components/ui/skeleton";
+import { getAnnouncements, requireCustomer } from "@/lib/data/customer";
+
+export default function Page() {
+  return (
+    <main className="flex flex-col gap-6 px-4 py-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold">Notifications</h1>
+        <p className="text-muted-foreground">
+          Announcements from your ration shop, newest first.
+        </p>
+      </div>
+      {/* The "Enable push notifications" button is added in Phase 8. */}
+      <Suspense
+        fallback={
+          <div className="flex flex-col gap-3">
+            {[1, 2, 3].map((n) => (
+              <Skeleton key={n} className="h-24 w-full rounded-xl" />
+            ))}
+          </div>
+        }
+      >
+        <Announcements />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Announcements() {
+  const { profile } = await requireCustomer();
+  if (!profile.selected_shop_id || !profile.card_type) {
+    redirect("/shops/select");
+  }
+  const announcements = await getAnnouncements(
+    profile.selected_shop_id,
+    profile.card_type,
+  );
+  return <AnnouncementList announcements={announcements} />;
+}

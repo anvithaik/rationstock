@@ -15,6 +15,7 @@ export type StockItem = {
 };
 
 export type StockCell = {
+  id: string;
   item_id: string;
   card_type: CardType;
   quantity: number | null;
@@ -43,7 +44,7 @@ export async function getShopStock(
     supabase
       .from("stock")
       .select(
-        "item_id, card_type, quantity, unit, status, expected_date, updated_at",
+        "id, item_id, card_type, quantity, unit, status, expected_date, updated_at",
       )
       .eq("shop_id", shopId),
   ]);

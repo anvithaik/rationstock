@@ -6,7 +6,7 @@ import {
   rejectShop,
   suspendShop,
 } from "@/actions/admin";
-import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
+import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
 import { ReasonDialog } from "@/components/admin/reason-dialog";
 
 type ShopRef = { shopId: string; shopName: string };

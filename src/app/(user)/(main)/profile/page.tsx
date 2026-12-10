@@ -1,0 +1,127 @@
+import { ArrowRightLeftIcon, BellIcon, UserIcon } from "lucide-react";
+import Link from "next/link";
+import { Suspense } from "react";
+
+import { NameForm } from "@/components/customer/name-form";
+import { CustomerOnboardingForm } from "@/components/onboarding/customer-onboarding-form";
+import { LogoutButton } from "@/components/shared/logout-button";
+import { buttonVariants } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
+import { isKeralaDistrict } from "@/lib/constants";
+import { requireCustomer } from "@/lib/data/customer";
+import { createClient } from "@/lib/supabase/server";
+
+export default function Page() {
+  return (
+    <main className="flex flex-col gap-6 px-4 py-6">
+      <h1 className="text-2xl font-bold">Profile</h1>
+      <Suspense
+        fallback={
+          <div className="flex flex-col gap-4">
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-20 w-full rounded-xl" />
+            <Skeleton className="h-96 w-full rounded-xl" />
+          </div>
+        }
+      >
+        <Profile />
+      </Suspense>
+    </main>
+  );
+}
+
+async function Profile() {
+  const { profile } = await requireCustomer();
+  const supabase = await createClient();
+  const { data: shop } = profile.selected_shop_id
+    ? await supabase
+        .from("shops")
+        .select("shop_name, ard_number, place")
+        .eq("id", profile.selected_shop_id)
+        .maybeSingle()
+    : { data: null };
+
+  return (
+    <>
+      {/* Name + Google photo (Phase 6 Q3: photo comes from Google only) */}
+      <section className="flex flex-col gap-4 rounded-xl border bg-card p-4">
+        <div className="flex items-center gap-3">
+          <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+            {profile.avatar_url ? (
+              // eslint-disable-next-line @next/next/no-img-element -- Google profile photo
+              <img
+                src={profile.avatar_url}
+                alt=""
+                referrerPolicy="no-referrer"
+                className="size-full object-cover"
+              />
+            ) : (
+              <UserIcon className="size-6 text-muted-foreground" aria-hidden />
+            )}
+          </div>
+          <div className="min-w-0">
+            <p className="truncate font-semibold">
+              {profile.full_name ?? "Card holder"}
+            </p>
+            <p className="truncate text-sm text-muted-foreground">
+              {profile.email}
+            </p>
+          </div>
+        </div>
+        <NameForm initialName={profile.full_name ?? ""} />
+      </section>
+
+      {/* My ration shop */}
+      <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
+        <div>
+          <p className="text-sm text-muted-foreground">My ration shop</p>
+          <p className="font-semibold">
+            {shop ? shop.shop_name : "Not available"}
+          </p>
+          {shop && (
+            <p className="text-sm text-muted-foreground">
+              ARD {shop.ard_number} · {shop.place}
+            </p>
+          )}
+        </div>
+        <Link
+          href="/shops/select"
+          className={buttonVariants({ variant: "outline" })}
+        >
+          <ArrowRightLeftIcon aria-hidden />
+          Change shop
+        </Link>
+      </section>
+
+      {/* Card type, place, location, language */}
+      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+        <h2 className="text-lg font-semibold">Card and language</h2>
+        <CustomerOnboardingForm
+          mode="profile"
+          defaultValues={{
+            cardType: profile.card_type ?? undefined,
+            district: isKeralaDistrict(profile.district)
+              ? profile.district
+              : undefined,
+            place: profile.place ?? "",
+            phone: profile.phone ?? "",
+            lat: profile.lat,
+            lng: profile.lng,
+            preferredLanguage:
+              profile.preferred_language === "ml" ? "ml" : "en",
+          }}
+        />
+      </section>
+
+      {/* Notifications: switched on in Phase 8 (push) */}
+      <section className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground">
+        <BellIcon className="size-5" aria-hidden />
+        Notification settings come with push notifications in a later update.
+      </section>
+
+      <section className="flex justify-end">
+        <LogoutButton />
+      </section>
+    </>
+  );
+}

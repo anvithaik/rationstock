@@ -45,3 +45,37 @@ export function toProfileUpdate(v: CustomerOnboardingValues): ProfileUpdate {
     preferred_language: v.preferredLanguage,
   };
 }
+
+// ------------------------------------------------------------ customer app
+
+/** "Report wrong info" on one stock row (Phase 6). */
+export const stockReportSchema = z.object({
+  stockId: z.uuid(),
+  reason: z
+    .string()
+    .trim()
+    .min(3, { error: "Tell us what is wrong (at least 3 letters)" })
+    .max(500, { error: "Keep it under 500 characters" }),
+});
+export type StockReportInput = z.input<typeof stockReportSchema>;
+
+/** "Rate this shop": 1–5 stars + optional comment. One per user (editable). */
+export const reviewSchema = z.object({
+  rating: z
+    .number({ error: "Choose 1 to 5 stars" })
+    .int()
+    .min(1, { error: "Choose 1 to 5 stars" })
+    .max(5),
+  comment: z
+    .string()
+    .trim()
+    .max(1000, { error: "Keep it under 1000 characters" }),
+});
+export type ReviewInput = z.input<typeof reviewSchema>;
+
+/** Name on the Profile page. */
+export const fullNameSchema = z
+  .string()
+  .trim()
+  .min(2, { error: "Enter your name" })
+  .max(80, { error: "Keep it under 80 characters" });

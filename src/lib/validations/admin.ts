@@ -71,14 +71,5 @@ export const entitlementsFormSchema = z.object({
 });
 export type EntitlementsFormInput = z.input<typeof entitlementsFormSchema>;
 
-/**
- * Makes user search text safe for a PostgREST `or=(...)` filter, where
- * commas, brackets and wildcards have special meaning.
- */
-export function sanitizeSearch(text: string): string {
-  return text
-    .replace(/[,()*%\\:"']/g, " ")
-    .replace(/\s+/g, " ")
-    .trim()
-    .slice(0, 60);
-}
+// Moved to common.ts (customers search shops too); kept here for old imports.
+export { sanitizeSearch } from "./common";

@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 
 import { deleteHoliday } from "@/actions/holidays";
-import { ConfirmActionButton } from "@/components/admin/confirm-action-button";
+import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
 import { HolidayForm } from "@/components/dashboard/holiday-form";
 import { PageFrame } from "@/components/shared/page-frame";
 import { Skeleton } from "@/components/ui/skeleton";
