@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { parseEnv, publicEnvSchema } from "@/lib/env";
-import { serverEnvSchema } from "@/lib/env.server";
+import { parseEnv, publicEnvSchema, supabaseEnvSchema } from "@/lib/env";
+import { serverEnvSchema, supabaseAdminEnvSchema } from "@/lib/env.server";
 
 const validPublic = {
   NEXT_PUBLIC_SUPABASE_URL: "https://abcd.supabase.co",
@@ -86,5 +86,31 @@ describe("env error messages", () => {
       expect(message.match(/CRON_SECRET/g)).toHaveLength(1);
       expect(message).toContain("CRON_SECRET: is missing");
     }
+  });
+});
+
+describe("Supabase-only env checks", () => {
+  it("login works without later-phase variables (e.g. VAPID)", () => {
+    const onlySupabase = {
+      NEXT_PUBLIC_SUPABASE_URL: validPublic.NEXT_PUBLIC_SUPABASE_URL,
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: validPublic.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+    };
+    expect(parseEnv(supabaseEnvSchema, onlySupabase)).toEqual(onlySupabase);
+  });
+
+  it("still fails when the Supabase key is missing", () => {
+    expect(() =>
+      parseEnv(supabaseEnvSchema, {
+        NEXT_PUBLIC_SUPABASE_URL: validPublic.NEXT_PUBLIC_SUPABASE_URL,
+      }),
+    ).toThrowError(/NEXT_PUBLIC_SUPABASE_ANON_KEY: is missing/);
+  });
+
+  it("admin client needs only the URL and service role key", () => {
+    const adminOnly = {
+      NEXT_PUBLIC_SUPABASE_URL: validServer.NEXT_PUBLIC_SUPABASE_URL,
+      SUPABASE_SERVICE_ROLE_KEY: validServer.SUPABASE_SERVICE_ROLE_KEY,
+    };
+    expect(parseEnv(supabaseAdminEnvSchema, adminOnly)).toEqual(adminOnly);
   });
 });

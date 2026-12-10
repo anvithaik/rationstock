@@ -85,3 +85,27 @@ export function getPublicEnv(): PublicEnv {
   }
   return cachedPublicEnv;
 }
+
+/** Only the two variables the Supabase clients need. */
+export const supabaseEnvSchema = publicEnvSchema.pick({
+  NEXT_PUBLIC_SUPABASE_URL: true,
+  NEXT_PUBLIC_SUPABASE_ANON_KEY: true,
+});
+
+export type SupabaseEnv = z.infer<typeof supabaseEnvSchema>;
+
+let cachedSupabaseEnv: SupabaseEnv | undefined;
+
+/**
+ * Validates just the Supabase URL + publishable key.
+ * Login must keep working even before later-phase variables (e.g. the VAPID
+ * key for push notifications) are filled in — the full list is still checked
+ * once at startup by `instrumentation.ts`.
+ */
+export function getSupabaseEnv(): SupabaseEnv {
+  cachedSupabaseEnv ??= parseEnv(supabaseEnvSchema, {
+    NEXT_PUBLIC_SUPABASE_URL: process.env.NEXT_PUBLIC_SUPABASE_URL,
+    NEXT_PUBLIC_SUPABASE_ANON_KEY: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY,
+  });
+  return cachedSupabaseEnv;
+}

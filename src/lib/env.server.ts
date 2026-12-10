@@ -32,3 +32,19 @@ export function getServerEnv(): ServerEnv {
   cachedServerEnv ??= parseEnv(serverEnvSchema, process.env);
   return cachedServerEnv;
 }
+
+/** Only what the service-role (admin) Supabase client needs. */
+export const supabaseAdminEnvSchema = serverEnvSchema.pick({
+  NEXT_PUBLIC_SUPABASE_URL: true,
+  SUPABASE_SERVICE_ROLE_KEY: true,
+});
+
+export type SupabaseAdminEnv = z.infer<typeof supabaseAdminEnvSchema>;
+
+let cachedSupabaseAdminEnv: SupabaseAdminEnv | undefined;
+
+/** Validates just the Supabase URL + service role key. */
+export function getSupabaseAdminEnv(): SupabaseAdminEnv {
+  cachedSupabaseAdminEnv ??= parseEnv(supabaseAdminEnvSchema, process.env);
+  return cachedSupabaseAdminEnv;
+}
