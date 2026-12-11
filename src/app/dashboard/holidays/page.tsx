@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { deleteHoliday } from "@/actions/holidays";
 import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
+import { HolidayEditDialog } from "@/components/dashboard/holiday-edit-dialog";
 import { HolidayForm } from "@/components/dashboard/holiday-form";
 import { PageFrame } from "@/components/shared/page-frame";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -33,13 +34,14 @@ export default function Page() {
 async function Holidays() {
   const shop = await requireMyApprovedShop();
   const holidays = await getUpcomingHolidays(shop.id);
+  const today = todayIST();
   const offDays = WEEK_DAYS.filter((day) => shop.weekly_off.includes(day.value))
     .map((day) => day.name)
     .join(", ");
 
   return (
     <div className="flex flex-col gap-6">
-      <HolidayForm today={todayIST()} />
+      <HolidayForm today={today} />
 
       {offDays && (
         <p className="text-sm text-muted-foreground">
@@ -71,15 +73,18 @@ async function Holidays() {
                       </span>
                     )}
                   </div>
-                  <ConfirmActionButton
-                    triggerLabel="Delete"
-                    triggerVariant="destructive"
-                    title={`Delete the holiday on ${label}?`}
-                    description="Customers will see the shop's normal timings for that day."
-                    confirmLabel="Delete"
-                    successMessage="Holiday deleted."
-                    action={deleteHoliday.bind(null, holiday.id)}
-                  />
+                  <div className="flex gap-2">
+                    <HolidayEditDialog holiday={holiday} today={today} />
+                    <ConfirmActionButton
+                      triggerLabel="Delete"
+                      triggerVariant="destructive"
+                      title={`Delete the holiday on ${label}?`}
+                      description="Customers will see the shop's normal timings for that day."
+                      confirmLabel="Delete"
+                      successMessage="Holiday deleted."
+                      action={deleteHoliday.bind(null, holiday.id)}
+                    />
+                  </div>
                 </li>
               );
             })}

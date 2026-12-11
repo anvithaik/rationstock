@@ -341,6 +341,65 @@ export type Database = {
           },
         ]
       }
+      shop_appeals: {
+        Row: {
+          admin_reply: string | null
+          closed_at: string | null
+          closed_by: string | null
+          created_at: string
+          id: string
+          message: string
+          owner_id: string
+          shop_id: string
+          status: string
+        }
+        ComputedFields: never
+        Insert: {
+          admin_reply?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          id?: string
+          message: string
+          owner_id: string
+          shop_id: string
+          status?: string
+        }
+        Update: {
+          admin_reply?: string | null
+          closed_at?: string | null
+          closed_by?: string | null
+          created_at?: string
+          id?: string
+          message?: string
+          owner_id?: string
+          shop_id?: string
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_appeals_closed_by_fkey"
+            columns: ["closed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_appeals_owner_id_fkey"
+            columns: ["owner_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_appeals_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shop_holidays: {
         Row: {
           created_at: string
@@ -727,6 +786,10 @@ export type Database = {
     }
     Functions: {
       approve_shop: { Args: { p_shop_id: string }; Returns: undefined }
+      close_shop_appeal: {
+        Args: { p_appeal_id: string; p_reply: string }
+        Returns: undefined
+      }
       is_api_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved_shop: { Args: { p_shop_id: string }; Returns: boolean }
       is_my_selected_shop: { Args: { p_shop_id: string }; Returns: boolean }
@@ -765,6 +828,7 @@ export type Database = {
           shop_id: string
         }[]
       }
+      submit_shop_appeal: { Args: { p_message: string }; Returns: string }
       suspend_shop: {
         Args: { p_reason: string; p_shop_id: string }
         Returns: undefined

@@ -6,6 +6,7 @@ import {
   rejectShop,
   suspendShop,
 } from "@/actions/admin";
+import { closeAppeal } from "@/actions/appeals";
 import { ConfirmActionButton } from "@/components/shared/confirm-action-button";
 import { ReasonDialog } from "@/components/admin/reason-dialog";
 
@@ -59,6 +60,29 @@ export function ReactivateButton({ shopId, shopName }: ShopRef) {
       confirmLabel="Reactivate"
       successMessage="Shop reactivated."
       action={() => reactivateShop(shopId)}
+    />
+  );
+}
+
+/** Shop appeal: reply and close; the shop stays suspended. */
+export function CloseAppealButton({
+  appealId,
+  shopName,
+}: {
+  appealId: string;
+  shopName: string;
+}) {
+  return (
+    <ReasonDialog
+      triggerLabel="Reply & close"
+      triggerVariant="outline"
+      fieldLabel="Reply"
+      maxLength={1000}
+      title={`Reply to ${shopName}`}
+      description="The owner sees your reply. The shop stays suspended, and the owner can send a new request later."
+      confirmLabel="Send reply & close"
+      successMessage="Reply sent. The request is closed."
+      action={(reply) => closeAppeal({ appealId, reply })}
     />
   );
 }

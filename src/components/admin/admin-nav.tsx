@@ -4,6 +4,7 @@ import {
   CheckSquareIcon,
   LayoutDashboardIcon,
   MenuIcon,
+  MessageSquareWarningIcon,
   PackageIcon,
   StoreIcon,
   UsersIcon,
@@ -27,6 +28,7 @@ const NAV_ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboardIcon },
   { href: "/admin/approvals", label: "Shop approvals", icon: CheckSquareIcon },
   { href: "/admin/shops", label: "Shop list", icon: StoreIcon },
+  { href: "/admin/appeals", label: "Appeals", icon: MessageSquareWarningIcon },
   { href: "/admin/items", label: "Items & entitlements", icon: PackageIcon },
   { href: "/admin/users", label: "Users", icon: UsersIcon },
 ] as const;
@@ -40,9 +42,11 @@ function isActive(pathname: string, href: string): boolean {
 function NavLinksView({
   pathname,
   onNavigate,
+  appealsBadge,
 }: {
   pathname: string | null;
   onNavigate?: () => void;
+  appealsBadge?: React.ReactNode;
 }) {
   return (
     <nav aria-label="Super Admin" className="flex flex-col gap-1 p-2">
@@ -63,6 +67,7 @@ function NavLinksView({
           >
             <Icon className="size-5" aria-hidden />
             {label}
+            {href === "/admin/appeals" && appealsBadge}
           </Link>
         );
       })}
@@ -70,9 +75,15 @@ function NavLinksView({
   );
 }
 
-function ActiveNavLinks({ onNavigate }: { onNavigate?: () => void }) {
+type NavProps = {
+  onNavigate?: () => void;
+  /** Open-appeals count (a server component), shown next to "Appeals". */
+  appealsBadge?: React.ReactNode;
+};
+
+function ActiveNavLinks(props: NavProps) {
   const pathname = usePathname();
-  return <NavLinksView pathname={pathname} onNavigate={onNavigate} />;
+  return <NavLinksView pathname={pathname} {...props} />;
 }
 
 /**
@@ -80,29 +91,35 @@ function ActiveNavLinks({ onNavigate }: { onNavigate?: () => void }) {
  * time, so the highlighted link streams in inside <Suspense>; until then the
  * same links show without a highlight.
  */
-function NavLinks({ onNavigate }: { onNavigate?: () => void }) {
+function NavLinks(props: NavProps) {
   return (
-    <Suspense
-      fallback={<NavLinksView pathname={null} onNavigate={onNavigate} />}
-    >
-      <ActiveNavLinks onNavigate={onNavigate} />
+    <Suspense fallback={<NavLinksView pathname={null} {...props} />}>
+      <ActiveNavLinks {...props} />
     </Suspense>
   );
 }
 
 /** Desktop: always-visible sidebar. */
-export function AdminSidebar() {
+export function AdminSidebar({
+  appealsBadge,
+}: {
+  appealsBadge?: React.ReactNode;
+}) {
   return (
     <aside className="hidden w-60 shrink-0 border-r md:block">
       <div className="sticky top-14">
-        <NavLinks />
+        <NavLinks appealsBadge={appealsBadge} />
       </div>
     </aside>
   );
 }
 
 /** Mobile: a ☰ button in the header that opens the same links in a drawer. */
-export function AdminMobileNav() {
+export function AdminMobileNav({
+  appealsBadge,
+}: {
+  appealsBadge?: React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -122,7 +139,10 @@ export function AdminMobileNav() {
         <SheetHeader>
           <SheetTitle>Super Admin</SheetTitle>
         </SheetHeader>
-        <NavLinks onNavigate={() => setOpen(false)} />
+        <NavLinks
+          onNavigate={() => setOpen(false)}
+          appealsBadge={appealsBadge}
+        />
       </SheetContent>
     </Sheet>
   );

@@ -4,7 +4,7 @@ import { PageFrame } from "@/components/shared/page-frame";
 import { StockGrid } from "@/components/stock/stock-grid";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMyApprovedShop } from "@/lib/data/shops";
-import { currentTime, getShopStock } from "@/lib/data/stock";
+import { currentTime, getShopStock, todayIST } from "@/lib/data/stock";
 import { updatedAgo } from "@/lib/utils/freshness";
 
 export default function Page() {
@@ -44,7 +44,12 @@ async function StockEditor() {
           : "Not saved yet."}
       </p>
       {/* key: a fresh grid after every save (router.refresh brings new rows). */}
-      <StockGrid key={lastUpdate ?? "new"} items={items} cells={cells} />
+      <StockGrid
+        key={lastUpdate ?? "new"}
+        items={items}
+        cells={cells}
+        today={todayIST()}
+      />
     </div>
   );
 }

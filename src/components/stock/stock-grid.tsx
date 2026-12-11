@@ -60,8 +60,8 @@ function initialState(items: StockItem[], cells: StockCell[]): GridState {
   return state;
 }
 
-/** Problems that block saving, per cell key. */
-function findErrors(state: GridState): Record<string, string> {
+/** Problems that block saving, per cell key. `today` = "yyyy-MM-dd" (IST). */
+function findErrors(state: GridState, today: string): Record<string, string> {
   const errors: Record<string, string> = {};
   for (const [key, row] of Object.entries(state)) {
     const quantity = parseQuantity(row.quantityText);
@@ -71,6 +71,8 @@ function findErrors(state: GridState): Record<string, string> {
       errors[key] = "That number is too large";
     } else if (row.status === "expected" && row.expectedDate === "") {
       errors[key] = "Choose the expected date";
+    } else if (row.status === "expected" && row.expectedDate < today) {
+      errors[key] = "This date has passed. Choose today or a later date";
     }
   }
   return errors;
@@ -83,9 +85,12 @@ function findErrors(state: GridState): Record<string, string> {
 export function StockGrid({
   items,
   cells,
+  today,
 }: {
   items: StockItem[];
   cells: StockCell[];
+  /** Today in India time, "yyyy-MM-dd" (from the server). */
+  today: string;
 }) {
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -95,7 +100,7 @@ export function StockGrid({
   const [rows, setRows] = useState<GridState>(saved);
   const [showErrors, setShowErrors] = useState(false);
 
-  const errors = useMemo(() => findErrors(rows), [rows]);
+  const errors = useMemo(() => findErrors(rows, today), [rows, today]);
   const changed = useMemo(
     () =>
       Object.keys(rows).filter(
@@ -354,6 +359,7 @@ export function StockGrid({
                         <Input
                           id={`${id}-date`}
                           type="date"
+                          min={today}
                           value={row.expectedDate}
                           aria-invalid={!!error}
                           onChange={(e) =>

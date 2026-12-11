@@ -48,3 +48,20 @@ export function getSupabaseAdminEnv(): SupabaseAdminEnv {
   cachedSupabaseAdminEnv ??= parseEnv(supabaseAdminEnvSchema, process.env);
   return cachedSupabaseAdminEnv;
 }
+
+/** Only what the voice AI fallback needs (Phase 7). */
+export const aiEnvSchema = serverEnvSchema.pick({
+  GEMINI_API_KEY: true,
+  GEMINI_MODEL: true,
+  AI_DAILY_LIMIT_PER_SHOP: true,
+});
+
+export type AiEnv = z.infer<typeof aiEnvSchema>;
+
+let cachedAiEnv: AiEnv | undefined;
+
+/** Validates just the Gemini key, model and the daily limit. */
+export function getAiEnv(): AiEnv {
+  cachedAiEnv ??= parseEnv(aiEnvSchema, process.env);
+  return cachedAiEnv;
+}

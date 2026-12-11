@@ -209,7 +209,9 @@ async function Home() {
       {/* 9. Rate this shop */}
       <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
         <h2 className="text-lg font-semibold">Rate this shop</h2>
-        <ReviewForm existing={feedback.review} />
+        {/* key: a new shop gets a fresh form (useForm reads its
+            defaultValues only once, when the form first appears). */}
+        <ReviewForm key={shop.id} existing={feedback.review} />
       </section>
     </main>
   );

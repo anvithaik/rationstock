@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ImageIcon, Loader2Icon } from "lucide-react";
+import { ImageIcon, Loader2Icon, MapPinIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { Controller, useForm, useWatch } from "react-hook-form";
@@ -30,7 +30,14 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { useReverseGeocode } from "@/hooks/use-reverse-geocode";
 import { KERALA_DISTRICTS, STORAGE_BUCKETS } from "@/lib/constants";
+import {
+  planAutofill,
+  type AutofillField,
+  type AutofillValues,
+  type FoundAddress,
+} from "@/lib/geo/nominatim";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { compressImage, type CompressedImage } from "@/lib/utils/image";
@@ -94,6 +101,33 @@ export function ShopRegistrationForm(props: Props) {
   const location =
     typeof lat === "number" && typeof lng === "number" ? { lat, lng } : null;
   const locationError = errors.lat ?? errors.lng;
+
+  // Location -> place / pincode / district (reverse geocoding).
+  // Empty fields are filled; typed ones are only suggested (decision).
+  const [filled, setFilled] = useState<AutofillField[]>([]);
+  const [suggestion, setSuggestion] = useState<AutofillValues>({});
+  const geocode = useReverseGeocode((found: FoundAddress) => {
+    const { fill, suggest } = planAutofill(
+      {
+        place: form.getValues("place") ?? "",
+        pincode: form.getValues("pincode") ?? "",
+        district: form.getValues("district") ?? "",
+      },
+      found,
+    );
+    applyValues(fill);
+    setFilled(Object.keys(fill) as AutofillField[]);
+    setSuggestion(suggest);
+  });
+
+  function applyValues(values: AutofillValues) {
+    for (const [field, value] of Object.entries(values)) {
+      form.setValue(field as AutofillField, value, {
+        shouldValidate: true,
+        shouldDirty: true,
+      });
+    }
+  }
 
   // Free the preview image's memory when it changes or the form closes.
   useEffect(() => {
@@ -363,10 +397,23 @@ export function ShopRegistrationForm(props: Props) {
               onChange={(position) => {
                 form.setValue("lat", position.lat, { shouldValidate: true });
                 form.setValue("lng", position.lng, { shouldValidate: true });
+                setFilled([]);
+                setSuggestion({});
+                geocode.lookup(position);
               }}
               invalid={!!locationError}
             />
             <FieldError errors={[locationError]} />
+            <AutofillNote
+              state={geocode.state}
+              filled={filled}
+              suggestion={suggestion}
+              onUse={() => {
+                applyValues(suggestion);
+                setFilled(Object.keys(suggestion) as AutofillField[]);
+                setSuggestion({});
+              }}
+            />
           </Field>
         </FieldSet>
 
@@ -549,5 +596,85 @@ export function ShopRegistrationForm(props: Props) {
         </Button>
       </FieldGroup>
     </form>
+  );
+}
+
+const FIELD_LABELS: Record<AutofillField, string> = {
+  place: "Place",
+  pincode: "Pincode",
+  district: "District",
+};
+
+/** Under the map: "Finding the place…", "Filled: Place, Pincode", or a suggestion. */
+function AutofillNote({
+  state,
+  filled,
+  suggestion,
+  onUse,
+}: {
+  state: ReturnType<typeof useReverseGeocode>["state"];
+  filled: AutofillField[];
+  suggestion: AutofillValues;
+  onUse: () => void;
+}) {
+  if (state.status === "idle") return null;
+  if (state.status === "loading") {
+    return (
+      <p
+        className="flex items-center gap-2 text-sm text-muted-foreground"
+        aria-live="polite"
+      >
+        <Loader2Icon className="size-4 animate-spin" aria-hidden />
+        Finding the place name…
+      </p>
+    );
+  }
+  if (state.status === "error") {
+    return (
+      <p className="text-sm text-muted-foreground" aria-live="polite">
+        {state.message}
+      </p>
+    );
+  }
+
+  const { found } = state;
+  const suggested = Object.entries(suggestion) as [AutofillField, string][];
+  if (!found.place && !found.pincode && !found.district) {
+    return (
+      <p className="text-sm text-muted-foreground" aria-live="polite">
+        No place name found for this spot. Please type the place, pincode and
+        district above.
+      </p>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-2 text-sm" aria-live="polite">
+      {filled.length > 0 && (
+        <p className="flex items-center gap-2 text-green-700">
+          <MapPinIcon className="size-4" aria-hidden />
+          Filled from the map: {filled.map((f) => FIELD_LABELS[f]).join(", ")}.
+          Please check them above.
+        </p>
+      )}
+      {!found.pincode && (
+        <p className="text-muted-foreground">
+          The map has no pincode for this spot. Please type it.
+        </p>
+      )}
+      {suggested.length > 0 && (
+        <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/50 p-2">
+          <span>
+            The map says:{" "}
+            {suggested
+              .map(([field, value]) => `${FIELD_LABELS[field]} ${value}`)
+              .join(" · ")}
+          </span>
+          <Button type="button" size="sm" variant="outline" onClick={onUse}>
+            Use these
+          </Button>
+        </div>
+      )}
+    </div>
   );
 }

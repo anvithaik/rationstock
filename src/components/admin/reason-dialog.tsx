@@ -22,7 +22,8 @@ import type { ActionResult } from "@/lib/action-result";
 
 /**
  * A button that opens a dialog asking for a reason, then runs a server
- * action — used for "Reject" (Phase 4) and "Suspend" (reason required).
+ * action — used for "Reject" (Phase 4), "Suspend" (reason required) and
+ * "Reply & close" on shop appeals.
  */
 export function ReasonDialog({
   triggerLabel,
@@ -31,6 +32,9 @@ export function ReasonDialog({
   confirmLabel,
   successMessage,
   action,
+  triggerVariant = "destructive",
+  fieldLabel = "Reason",
+  maxLength = 500,
 }: {
   triggerLabel: string;
   title: string;
@@ -38,6 +42,9 @@ export function ReasonDialog({
   confirmLabel: string;
   successMessage: string;
   action: (reason: string) => Promise<ActionResult>;
+  triggerVariant?: "destructive" | "outline" | "default";
+  fieldLabel?: string;
+  maxLength?: number;
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -48,7 +55,9 @@ export function ReasonDialog({
   function submit(event: React.FormEvent) {
     event.preventDefault();
     if (reason.trim().length < 3) {
-      setError("Please write a reason (at least 3 characters).");
+      setError(
+        `Please write a ${fieldLabel.toLowerCase()} (at least 3 characters).`,
+      );
       return;
     }
     setError(null);
@@ -67,7 +76,7 @@ export function ReasonDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger render={<Button variant="destructive" />}>
+      <DialogTrigger render={<Button variant={triggerVariant} />}>
         {triggerLabel}
       </DialogTrigger>
       <DialogContent>
@@ -77,11 +86,11 @@ export function ReasonDialog({
             <DialogDescription>{description}</DialogDescription>
           </DialogHeader>
           <Field data-invalid={error !== null}>
-            <FieldLabel htmlFor="reason">Reason</FieldLabel>
+            <FieldLabel htmlFor="reason">{fieldLabel}</FieldLabel>
             <Textarea
               id="reason"
               rows={3}
-              maxLength={500}
+              maxLength={maxLength}
               value={reason}
               onChange={(event) => setReason(event.target.value)}
               aria-invalid={error !== null}
@@ -93,7 +102,13 @@ export function ReasonDialog({
             <DialogClose render={<Button variant="outline" type="button" />}>
               Cancel
             </DialogClose>
-            <Button type="submit" variant="destructive" disabled={pending}>
+            <Button
+              type="submit"
+              variant={
+                triggerVariant === "destructive" ? "destructive" : "default"
+              }
+              disabled={pending}
+            >
               {pending && <Loader2Icon className="animate-spin" aria-hidden />}
               {confirmLabel}
             </Button>

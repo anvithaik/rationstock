@@ -5,6 +5,7 @@ import { AdminPage } from "@/components/admin/admin-page";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireRole } from "@/lib/auth/session";
+import { countOpenAppeals } from "@/lib/data/appeals";
 import {
   CARD_TYPE_INFO,
   CARD_TYPES,
@@ -49,11 +50,14 @@ async function Counts() {
       .eq("role", "user")
       .eq("card_type", cardType);
 
-  const [shopResults, userResult, cardResults] = await Promise.all([
-    Promise.all(SHOP_STATUSES.map(shopCount)),
-    supabase.from("profiles").select("*", { count: "exact", head: true }),
-    Promise.all(CARD_TYPES.map(cardCount)),
-  ]);
+  const [shopResults, userResult, cardResults, openAppeals] = await Promise.all(
+    [
+      Promise.all(SHOP_STATUSES.map(shopCount)),
+      supabase.from("profiles").select("*", { count: "exact", head: true }),
+      Promise.all(CARD_TYPES.map(cardCount)),
+      countOpenAppeals(),
+    ],
+  );
 
   const shops = SHOP_STATUSES.map((status, i) => ({
     status,
@@ -70,6 +74,18 @@ async function Counts() {
           </p>
           <Link href="/admin/approvals" className={buttonVariants()}>
             Review now
+          </Link>
+        </div>
+      )}
+
+      {openAppeals > 0 && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-red-300 bg-red-50 p-4 text-red-900">
+          <p className="font-medium">
+            {openAppeals} suspended shop{openAppeals === 1 ? "" : "s"} asked for
+            a review.
+          </p>
+          <Link href="/admin/appeals" className={buttonVariants()}>
+            See appeals
           </Link>
         </div>
       )}

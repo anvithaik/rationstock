@@ -8,10 +8,14 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { AppealForm } from "@/components/shop/appeal-form";
+import { AppealHistory } from "@/components/shop/appeal-history";
 import { ShopDetails } from "@/components/shop/shop-details";
+import { SupportContact } from "@/components/shop/support-contact";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/session";
+import { getMyAppeals } from "@/lib/data/appeals";
 import { getMyShop, type ShopRow } from "@/lib/data/shops";
 import { cn } from "@/lib/utils";
 
@@ -31,9 +35,37 @@ async function ShopStatus() {
   const shop = await getMyShop(user.id);
   if (!shop) redirect("/register-shop");
 
+  // Requests are only for a suspended shop (decision); load them only then.
+  const appeals =
+    shop.status === "suspended" ? await getMyAppeals(shop.id) : [];
+  const hasOpenAppeal = appeals.some((appeal) => appeal.status === "open");
+
   return (
     <>
       <StatusBanner shop={shop} />
+
+      {shop.status === "suspended" && (
+        <>
+          <SupportContact
+            shopName={shop.shop_name}
+            ardNumber={shop.ard_number}
+            situation="My shop is suspended. Please check it again."
+          />
+          {/* Only one open request at a time (decision). */}
+          {!hasOpenAppeal && <AppealForm />}
+          <AppealHistory appeals={appeals} />
+        </>
+      )}
+
+      {/* Rejected: contact buttons only; the fix is "Edit and resubmit". */}
+      {shop.status === "rejected" && (
+        <SupportContact
+          shopName={shop.shop_name}
+          ardNumber={shop.ard_number}
+          situation="I have a question about my rejected registration."
+        />
+      )}
+
       <ShopDetails shop={shop} />
     </>
   );
@@ -84,7 +116,7 @@ function StatusBanner({ shop }: { shop: ShopRow }) {
           tone="red"
           icon={<BanIcon className="size-6" aria-hidden />}
           title="Your shop is suspended"
-          text={`Reason: ${shop.suspension_reason ?? "No reason was given."} Customers can't see your shop right now. Please contact the RationStock Super Admin.`}
+          text={`Reason: ${shop.suspension_reason ?? "No reason was given."} Customers can't see your shop right now. Contact the Super Admin or send a request below.`}
         />
       );
   }

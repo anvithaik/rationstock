@@ -6,6 +6,7 @@ import {
   IdCardIcon,
   LayoutDashboardIcon,
   MenuIcon,
+  MicIcon,
   StoreIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -25,7 +26,7 @@ import { cn } from "@/lib/utils";
 type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
 
 /**
- * Shop dashboard menu. Voice (Phase 7), Notifications & Banners (Phase 8)
+ * Shop dashboard menu (spec 7.3 order). Notifications & Banners (Phase 8)
  * and Feedback (Phase 10) are added in their phases.
  */
 const NAV_ITEMS: NavItem[] = [
@@ -40,6 +41,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Stock update",
     short: "Stock",
     icon: BoxesIcon,
+  },
+  {
+    href: "/dashboard/voice",
+    label: "Voice update",
+    short: "Voice",
+    icon: MicIcon,
   },
   {
     href: "/dashboard/card-stock",

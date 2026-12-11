@@ -2,16 +2,17 @@ import {
   AlertTriangleIcon,
   CalendarOffIcon,
   FlagIcon,
+  MicIcon,
   PackageIcon,
   PencilLineIcon,
   StarIcon,
+  StoreIcon,
   UsersIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { OpenStatusBadge } from "@/components/shared/open-status-badge";
-import { PageFrame } from "@/components/shared/page-frame";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMyApprovedShop } from "@/lib/data/shops";
@@ -97,19 +98,47 @@ async function Overview() {
   const nextHoliday = holidays[0];
 
   return (
-    <PageFrame
-      title={shop.shop_name}
-      description={`ARD ${shop.ard_number} · ${shop.place}`}
-      actions={
-        <Link
-          href="/dashboard/stock"
-          className={buttonVariants({ size: "lg" })}
-        >
-          <PencilLineIcon aria-hidden />
-          Update stock
-        </Link>
-      }
-    >
+    <main className="flex flex-col gap-6 px-4 py-6 md:px-6">
+      {/* Header: shop name on the left, shop photo on the right. */}
+      <section className="flex flex-col gap-4">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="text-2xl font-bold break-words">{shop.shop_name}</h1>
+            <p className="text-muted-foreground">
+              ARD {shop.ard_number} · {shop.place}
+            </p>
+          </div>
+          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted md:size-24">
+            {shop.photo_url ? (
+              // eslint-disable-next-line @next/next/no-img-element -- public Storage URL
+              <img
+                src={shop.photo_url}
+                alt={`Photo of ${shop.shop_name}`}
+                className="size-full object-cover"
+              />
+            ) : (
+              <StoreIcon className="size-8 text-muted-foreground" aria-hidden />
+            )}
+          </div>
+        </div>
+        <div className="flex flex-wrap gap-2">
+          <Link
+            href="/dashboard/stock"
+            className={buttonVariants({ size: "lg" })}
+          >
+            <PencilLineIcon aria-hidden />
+            Update stock
+          </Link>
+          <Link
+            href="/dashboard/voice"
+            className={buttonVariants({ size: "lg", variant: "outline" })}
+          >
+            <MicIcon aria-hidden />
+            Voice update
+          </Link>
+        </div>
+      </section>
+
       {/* Open / closed right now (India time) */}
       <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
         <OpenStatusBadge status={status} />
@@ -182,7 +211,7 @@ async function Overview() {
           hint={`${ratingList.length} review${ratingList.length === 1 ? "" : "s"}`}
         />
       </section>
-    </PageFrame>
+    </main>
   );
 }
 
