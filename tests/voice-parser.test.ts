@@ -553,3 +553,25 @@ describe("parseRules: APL", () => {
     expect(short("a p l sugar 10 kg")).toEqual(["NPS sugar 10 kg available"]);
   });
 });
+
+describe("parseRules: a number + തീർന്നു", () => {
+  it("44. that much was used up: subtract it (user's decision)", () => {
+    // Exactly as speech wrote it in a real log.
+    expect(withMode("എ പി എൽ അരക്കിലോ അരി തീർന്നു")).toEqual([
+      "NPS rice 0.5 kg available subtract",
+    ]);
+    expect(withMode("അരക്കിലോ തീർന്നു അരി")).toEqual([
+      "AAY rice 0.5 kg available subtract",
+    ]);
+    expect(withMode("sugar 5 kg finished")).toEqual([
+      "AAY sugar 5 kg available subtract",
+    ]);
+  });
+
+  it("45. without a number it is still out of stock; ഇല്ല never subtracts", () => {
+    expect(withMode("അരി തീർന്നു")).toEqual(["AAY rice 0 kg out_of_stock set"]);
+    expect(withMode("അരി 20 കിലോ ഇല്ല")).toEqual([
+      "AAY rice 0 kg out_of_stock set",
+    ]);
+  });
+});

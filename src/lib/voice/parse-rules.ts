@@ -214,6 +214,22 @@ const NEGATION_WORDS = [
   "didn't come",
 ];
 
+/**
+ * "Finished / used up" words: with a number ("അരക്കിലോ തീർന്നു") they mean
+ * that much was used, so the parser subtracts it (see parseRules).
+ */
+const FINISHED_WORDS = [
+  "finished",
+  "over",
+  "theernnu",
+  "theernu",
+  "thirnnu",
+  "teernnu",
+  "kazhinju",
+  "തീർന്ന",
+  "കഴിഞ്ഞ",
+];
+
 const STATUS_WORDS: Record<StockStatus, string[]> = {
   out_of_stock: [
     "out of stock",
@@ -566,6 +582,11 @@ function wordMatches(token: string, word: string): boolean {
   return MALAYALAM.test(word) ? token.startsWith(word) : token === word;
 }
 
+/** Is this token one of the FINISHED_WORDS (തീർന്നു, കഴിഞ്ഞു, finished…)? */
+function saidFinished(token: string): boolean {
+  return FINISHED_WORDS.some((w) => wordMatches(token, normalize(w)));
+}
+
 function phraseAt(tokens: string[], i: number, phrases: Phrase[]) {
   let best: Phrase | null = null;
   let bestLength = 0;
@@ -899,6 +920,22 @@ export function parseRules(
       (modeMarks.at(-1)?.value as QuantityMode | undefined) ?? "set";
     let status: StockStatus | null =
       (statusMarks.at(-1)?.value as StockStatus | undefined) ?? null;
+
+    // "അരക്കിലോ അരി തീർന്നു" = that much got used up: take it away from the
+    // stock, like കൊടുത്തു (user's decision, 2026-12-12). Without a number,
+    // "അരി തീർന്നു" is still out of stock. Not for ഇല്ല ("not there").
+    const lastStatus = statusMarks.at(-1);
+    if (
+      lastStatus &&
+      status === "out_of_stock" &&
+      saidFinished(tokens[lastStatus.start] ?? "") &&
+      quantity !== null &&
+      quantity > 0 &&
+      modeMarks.length === 0
+    ) {
+      mode = "subtract";
+      status = null;
+    }
 
     if (mode !== "set") {
       // "ഇന്ന് 300 കിലോ വന്നു": stock that ARRIVED is not "expected".
