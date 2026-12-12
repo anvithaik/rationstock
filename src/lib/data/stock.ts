@@ -51,12 +51,15 @@ export async function getShopStock(
   return { items: items ?? [], cells: cells ?? [] };
 }
 
-/** Upcoming holidays (today and later, India date), nearest first. */
+/**
+ * Upcoming special days (today and later, India date), nearest first:
+ * holidays (kind 'holiday') AND special working days (kind 'working').
+ */
 export async function getUpcomingHolidays(shopId: string, limit = 60) {
   const supabase = await createClient();
   const { data } = await supabase
     .from("shop_holidays")
-    .select("id, date, reason")
+    .select("id, date, reason, kind, opening_time, closing_time")
     .eq("shop_id", shopId)
     .gte("date", todayIST())
     .order("date")

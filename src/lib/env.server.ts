@@ -65,3 +65,33 @@ export function getAiEnv(): AiEnv {
   cachedAiEnv ??= parseEnv(aiEnvSchema, process.env);
   return cachedAiEnv;
 }
+
+/** Only what sending Web Push needs (Phase 8) — works without the Gemini keys. */
+export const pushEnvSchema = serverEnvSchema.pick({
+  NEXT_PUBLIC_VAPID_PUBLIC_KEY: true,
+  VAPID_PRIVATE_KEY: true,
+  VAPID_SUBJECT: true,
+});
+
+export type PushEnv = z.infer<typeof pushEnvSchema>;
+
+let cachedPushEnv: PushEnv | undefined;
+
+/** Validates just the VAPID key pair and subject. */
+export function getPushEnv(): PushEnv {
+  cachedPushEnv ??= parseEnv(pushEnvSchema, {
+    NEXT_PUBLIC_VAPID_PUBLIC_KEY: process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY,
+    VAPID_PRIVATE_KEY: process.env.VAPID_PRIVATE_KEY,
+    VAPID_SUBJECT: process.env.VAPID_SUBJECT,
+  });
+  return cachedPushEnv;
+}
+
+/** Only the cron password (Phase 8). */
+export const cronEnvSchema = serverEnvSchema.pick({ CRON_SECRET: true });
+
+/** Validates just CRON_SECRET (checked on every cron call, so not cached). */
+export function getCronSecret(): string {
+  return parseEnv(cronEnvSchema, { CRON_SECRET: process.env.CRON_SECRET })
+    .CRON_SECRET;
+}

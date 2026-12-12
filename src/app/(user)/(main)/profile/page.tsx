@@ -1,10 +1,11 @@
-import { ArrowRightLeftIcon, BellIcon, UserIcon } from "lucide-react";
+import { ArrowRightLeftIcon, UserIcon } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { NameForm } from "@/components/customer/name-form";
 import { CustomerOnboardingForm } from "@/components/onboarding/customer-onboarding-form";
 import { LogoutButton } from "@/components/shared/logout-button";
+import { PushToggle } from "@/components/shared/push-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isKeralaDistrict } from "@/lib/constants";
@@ -113,11 +114,8 @@ async function Profile() {
         />
       </section>
 
-      {/* Notifications: switched on in Phase 8 (push) */}
-      <section className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground">
-        <BellIcon className="size-5" aria-hidden />
-        Notification settings come with push notifications in a later update.
-      </section>
+      {/* Push notifications on/off for this device (Phase 8) */}
+      <PushToggle audience="customer" />
 
       <section className="flex justify-end">
         <LogoutButton />

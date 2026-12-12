@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { NotifyArrivalsProvider } from "@/components/dashboard/notify-arrivals";
 import { PageFrame } from "@/components/shared/page-frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { VoiceAssistant } from "@/components/voice/voice-assistant";
@@ -33,11 +34,13 @@ async function Voice() {
     aiCallsLeftToday(shop.id),
   ]);
   return (
-    <VoiceAssistant
-      items={items}
-      cells={cells}
-      initialAiLeft={aiLeft}
-      today={todayIST()}
-    />
+    <NotifyArrivalsProvider shopName={shop.shop_name}>
+      <VoiceAssistant
+        items={items}
+        cells={cells}
+        initialAiLeft={aiLeft}
+        today={todayIST()}
+      />
+    </NotifyArrivalsProvider>
   );
 }

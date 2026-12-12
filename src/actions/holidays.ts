@@ -1,38 +1,66 @@
 "use server";
 
-import { formatInTimeZone } from "date-fns-tz";
 import { z } from "zod";
 
 import type { ActionResult } from "@/lib/action-result";
-import { APP_TIME_ZONE } from "@/lib/constants";
 import { requireMyApprovedShop } from "@/lib/data/shops";
+import { todayIST } from "@/lib/data/stock";
 import { createClient } from "@/lib/supabase/server";
-import { holidaySchema, type HolidayInput } from "@/lib/validations/stock";
+import {
+  holidayDateProblem,
+  workingDayDateProblem,
+} from "@/lib/utils/special-days";
+import {
+  holidaySchema,
+  workingDaySchema,
+  type HolidayInput,
+  type WorkingDayInput,
+} from "@/lib/validations/stock";
 
-/** Holidays on /dashboard/holidays. (Notifying customers comes in Phase 8.) */
+/**
+ * Special days on /dashboard/holidays (table shop_holidays):
+ *  - holiday     → the shop is closed that day;
+ *  - working day → a weekly off day (e.g. Sunday) that the government made a
+ *                  working day; the shop opens with its own times.
+ * After adding one, the page asks "Tell customers?" (Phase 8) — so the add
+ * actions return the new row's id.
+ */
 
-export async function addHoliday(input: HolidayInput): Promise<ActionResult> {
+const TAKEN = "This date already has a holiday or a special working day.";
+
+// ── Holidays ─────────────────────────────────────────────────────────────────
+
+/** Common checks for add/edit. Returns an error message or null. */
+const holidayProblem = (date: string, weeklyOff: number[]) =>
+  holidayDateProblem(date, todayIST(), weeklyOff);
+
+export async function addHoliday(
+  input: HolidayInput,
+): Promise<ActionResult<{ id: string }>> {
   const parsed = holidaySchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Please choose a date." };
 
-  const today = formatInTimeZone(new Date(), APP_TIME_ZONE, "yyyy-MM-dd");
-  if (parsed.data.date < today) {
-    return { ok: false, message: "Choose today or a future date." };
-  }
-
   const shop = await requireMyApprovedShop();
-  const supabase = await createClient();
-  const { error } = await supabase.from("shop_holidays").insert({
-    shop_id: shop.id,
-    date: parsed.data.date,
-    reason: parsed.data.reason || null,
-  });
+  const problem = holidayProblem(parsed.data.date, shop.weekly_off);
+  if (problem) return { ok: false, message: problem };
 
-  if (error?.code === "23505") {
-    return { ok: false, message: "This date is already a holiday." };
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("shop_holidays")
+    .insert({
+      shop_id: shop.id,
+      date: parsed.data.date,
+      reason: parsed.data.reason || null,
+      kind: "holiday",
+    })
+    .select("id")
+    .single();
+
+  if (error?.code === "23505") return { ok: false, message: TAKEN };
+  if (error || !data) {
+    return { ok: false, message: "Could not save. Please try again." };
   }
-  if (error) return { ok: false, message: "Could not save. Please try again." };
-  return { ok: true };
+  return { ok: true, data: { id: data.id } };
 }
 
 /** "Edit" on a holiday: change its date and/or reason (same checks as add). */
@@ -46,12 +74,10 @@ export async function updateHoliday(
   const parsed = holidaySchema.safeParse(input);
   if (!parsed.success) return { ok: false, message: "Please choose a date." };
 
-  const today = formatInTimeZone(new Date(), APP_TIME_ZONE, "yyyy-MM-dd");
-  if (parsed.data.date < today) {
-    return { ok: false, message: "Choose today or a future date." };
-  }
-
   const shop = await requireMyApprovedShop();
+  const problem = holidayProblem(parsed.data.date, shop.weekly_off);
+  if (problem) return { ok: false, message: problem };
+
   const supabase = await createClient();
   // RLS also checks ownership; the shop_id filter makes it explicit.
   // .select() tells us if a row was really changed (0 rows = not found).
@@ -60,11 +86,10 @@ export async function updateHoliday(
     .update({ date: parsed.data.date, reason: parsed.data.reason || null })
     .eq("id", id)
     .eq("shop_id", shop.id)
+    .eq("kind", "holiday")
     .select("id");
 
-  if (error?.code === "23505") {
-    return { ok: false, message: "This date is already a holiday." };
-  }
+  if (error?.code === "23505") return { ok: false, message: TAKEN };
   if (error) return { ok: false, message: "Could not save. Please try again." };
   if (!data || data.length === 0) {
     return { ok: false, message: "This holiday was not found." };
@@ -72,6 +97,7 @@ export async function updateHoliday(
   return { ok: true };
 }
 
+/** Deletes a holiday OR a special working day. */
 export async function deleteHoliday(id: string): Promise<ActionResult> {
   if (!z.uuid().safeParse(id).success) {
     return { ok: false, message: "Invalid holiday." };
@@ -86,5 +112,72 @@ export async function deleteHoliday(id: string): Promise<ActionResult> {
     .eq("shop_id", shop.id);
   if (error)
     return { ok: false, message: "Could not delete. Please try again." };
+  return { ok: true };
+}
+
+// ── Special working days ─────────────────────────────────────────────────────
+
+const workingDayProblem = (date: string, weeklyOff: number[]) =>
+  workingDayDateProblem(date, todayIST(), weeklyOff);
+
+const toRow = (v: z.infer<typeof workingDaySchema>) => ({
+  date: v.date,
+  reason: v.reason || null,
+  opening_time: v.openingTime,
+  closing_time: v.closingTime,
+});
+
+export async function addWorkingDay(
+  input: WorkingDayInput,
+): Promise<ActionResult<{ id: string }>> {
+  const parsed = workingDaySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Please check the form." };
+
+  const shop = await requireMyApprovedShop();
+  const problem = workingDayProblem(parsed.data.date, shop.weekly_off);
+  if (problem) return { ok: false, message: problem };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("shop_holidays")
+    .insert({ shop_id: shop.id, kind: "working", ...toRow(parsed.data) })
+    .select("id")
+    .single();
+
+  if (error?.code === "23505") return { ok: false, message: TAKEN };
+  if (error || !data) {
+    return { ok: false, message: "Could not save. Please try again." };
+  }
+  return { ok: true, data: { id: data.id } };
+}
+
+export async function updateWorkingDay(
+  id: string,
+  input: WorkingDayInput,
+): Promise<ActionResult> {
+  if (!z.uuid().safeParse(id).success) {
+    return { ok: false, message: "Invalid working day." };
+  }
+  const parsed = workingDaySchema.safeParse(input);
+  if (!parsed.success) return { ok: false, message: "Please check the form." };
+
+  const shop = await requireMyApprovedShop();
+  const problem = workingDayProblem(parsed.data.date, shop.weekly_off);
+  if (problem) return { ok: false, message: problem };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("shop_holidays")
+    .update(toRow(parsed.data))
+    .eq("id", id)
+    .eq("shop_id", shop.id)
+    .eq("kind", "working")
+    .select("id");
+
+  if (error?.code === "23505") return { ok: false, message: TAKEN };
+  if (error) return { ok: false, message: "Could not save. Please try again." };
+  if (!data || data.length === 0) {
+    return { ok: false, message: "This working day was not found." };
+  }
   return { ok: true };
 }

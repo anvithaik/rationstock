@@ -21,15 +21,18 @@ import {
 } from "@/components/ui/dialog";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
+import { holidayDateProblem } from "@/lib/utils/special-days";
 import { holidaySchema, type HolidayInput } from "@/lib/validations/stock";
 
 /** "Edit" on one holiday: a dialog with its date and reason. */
 export function HolidayEditDialog({
   holiday,
   today,
+  weeklyOff,
 }: {
   holiday: { id: string; date: string; reason: string | null };
   today: string;
+  weeklyOff: number[];
 }) {
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -41,8 +44,9 @@ export function HolidayEditDialog({
   const { errors, isSubmitting, isDirty } = form.formState;
 
   async function onSubmit(values: HolidayInput) {
-    if (values.date < today) {
-      form.setError("date", { message: "Choose today or a future date" });
+    const problem = holidayDateProblem(values.date, today, weeklyOff);
+    if (problem) {
+      form.setError("date", { message: problem });
       return;
     }
     const result = await updateHoliday(holiday.id, values);

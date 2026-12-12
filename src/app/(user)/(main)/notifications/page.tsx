@@ -2,6 +2,7 @@ import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
 import { AnnouncementList } from "@/components/customer/announcement-list";
+import { PushToggle } from "@/components/shared/push-toggle";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getAnnouncements, requireCustomer } from "@/lib/data/customer";
 
@@ -14,7 +15,7 @@ export default function Page() {
           Announcements from your ration shop, newest first.
         </p>
       </div>
-      {/* The "Enable push notifications" button is added in Phase 8. */}
+      <PushToggle audience="customer" />
       <Suspense
         fallback={
           <div className="flex flex-col gap-3">

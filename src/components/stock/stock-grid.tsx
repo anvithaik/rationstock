@@ -6,6 +6,7 @@ import { useMemo, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { saveStock } from "@/actions/stock";
+import { useAskToNotify } from "@/components/dashboard/notify-arrivals";
 import { NativeSelect } from "@/components/shared/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -93,6 +94,7 @@ export function StockGrid({
   today: string;
 }) {
   const router = useRouter();
+  const askToNotify = useAskToNotify();
   const [pending, startTransition] = useTransition();
   const [saved, setSaved] = useState<GridState>(() =>
     initialState(items, cells),
@@ -206,6 +208,8 @@ export function StockGrid({
       setSaved(rows);
       setShowErrors(false);
       toast.success("Stock saved. Customers can see it now.");
+      // Phase 8: new arrivals → "Tell customers?" (no arrivals → nothing).
+      askToNotify(result.data.arrivals);
       router.refresh();
     });
   }

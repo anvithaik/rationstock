@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import { requireMyApprovedShop } from "@/lib/data/shops";
 import { todayIST } from "@/lib/data/stock";
-import { writeStockRows } from "@/lib/data/stock-write";
+import { writeStockRows, type StockSaveResult } from "@/lib/data/stock-write";
 import { aiCallsLeftToday, getVoiceItems } from "@/lib/data/voice";
 import { createClient } from "@/lib/supabase/server";
 import type { StockRowInput } from "@/lib/validations/stock";
@@ -70,7 +70,7 @@ export async function parseVoiceWithRules(
 export async function saveVoiceStock(
   rows: StockRowInput[],
   logId: string | null,
-): Promise<ActionResult> {
+): Promise<StockSaveResult> {
   const shop = await requireMyApprovedShop();
   const result = await writeStockRows(shop.id, rows, "voice");
   if (!result.ok) return result;
@@ -84,5 +84,5 @@ export async function saveVoiceStock(
       .eq("id", logId)
       .eq("shop_id", shop.id);
   }
-  return { ok: true };
+  return result;
 }

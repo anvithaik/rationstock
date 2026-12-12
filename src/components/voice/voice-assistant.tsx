@@ -18,6 +18,7 @@ import { useCallback, useRef, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { parseVoiceWithRules, saveVoiceStock } from "@/actions/voice";
+import { useAskToNotify } from "@/components/dashboard/notify-arrivals";
 import { NativeSelect } from "@/components/shared/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -99,6 +100,7 @@ export function VoiceAssistant({
   today: string;
 }) {
   const router = useRouter();
+  const askToNotify = useAskToNotify();
   const [language, setLanguage] = useState<VoiceLanguage>("ml-IN");
   const [defaultCard, setDefaultCard] = useState<CardType>("AAY");
   const [text, setText] = useState("");
@@ -366,6 +368,8 @@ export function VoiceAssistant({
       say((lang) => savedSummary(spoken, lang));
       toast.success("Stock saved. Customers can see it now.");
       discard();
+      // Phase 8: new arrivals → "Tell customers?" (no arrivals → nothing).
+      askToNotify(result.data.arrivals);
       router.refresh();
     });
   }

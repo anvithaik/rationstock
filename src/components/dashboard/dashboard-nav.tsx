@@ -1,9 +1,11 @@
 "use client";
 
 import {
+  BellIcon,
   BoxesIcon,
   CalendarOffIcon,
   IdCardIcon,
+  ImageIcon,
   LayoutDashboardIcon,
   MenuIcon,
   MicIcon,
@@ -26,8 +28,8 @@ import { cn } from "@/lib/utils";
 type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
 
 /**
- * Shop dashboard menu (spec 7.3 order). Notifications & Banners (Phase 8)
- * and Feedback (Phase 10) are added in their phases.
+ * Shop dashboard menu (spec 7.3 order). Feedback (Phase 10) is added in
+ * its phase.
  */
 const NAV_ITEMS: NavItem[] = [
   {
@@ -59,6 +61,18 @@ const NAV_ITEMS: NavItem[] = [
     label: "Holidays",
     short: "Holidays",
     icon: CalendarOffIcon,
+  },
+  {
+    href: "/dashboard/notifications",
+    label: "Notifications",
+    short: "Notify",
+    icon: BellIcon,
+  },
+  {
+    href: "/dashboard/banners",
+    label: "Banners",
+    short: "Banners",
+    icon: ImageIcon,
   },
   {
     href: "/dashboard/profile",

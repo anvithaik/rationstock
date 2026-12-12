@@ -31,3 +31,20 @@ export function newShopPhotoPath(
 ): string {
   return `${shopId}/photo-${Date.now()}.${extension}`;
 }
+
+/** "<shop-id>/banner-<timestamp>.<webp|jpg>" — the only banner names we accept. */
+export function isBannerPath(path: string, shopId: string): boolean {
+  const escapedId = shopId.replace(/[^0-9a-f-]/gi, "");
+  return (
+    escapedId === shopId &&
+    new RegExp(`^${escapedId}/banner-[0-9]{10,16}\\.(webp|jpg)$`).test(path)
+  );
+}
+
+/** A new, unique name for a banner image (matches isBannerPath). */
+export function newBannerPath(
+  shopId: string,
+  extension: "webp" | "jpg",
+): string {
+  return `${shopId}/banner-${Date.now()}.${extension}`;
+}

@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { CARD_TYPES, ITEM_UNITS } from "@/lib/constants";
+import { TIME_REGEX } from "@/lib/validations/common";
 import type { Database } from "@/types/database";
 
 export type StockStatus = Database["public"]["Enums"]["stock_status"];
@@ -68,3 +69,34 @@ export const holidaySchema = z.object({
   reason: z.string().trim().max(200, { error: "Keep it under 200 characters" }),
 });
 export type HolidayInput = z.input<typeof holidaySchema>;
+
+// ------------------------------------------------- special working days
+/**
+ * A weekly off day (e.g. Sunday) that the government made a working day.
+ * The owner may give that day its own opening/closing time (decision).
+ */
+export const workingDaySchema = z
+  .object({
+    date: z.string().regex(DATE_REGEX, { error: "Choose a date" }),
+    openingTime: z
+      .string()
+      .regex(TIME_REGEX, { error: "Enter the opening time" }),
+    closingTime: z
+      .string()
+      .regex(TIME_REGEX, { error: "Enter the closing time" }),
+    reason: z
+      .string()
+      .trim()
+      .max(200, { error: "Keep it under 200 characters" }),
+  })
+  .refine((v) => v.closingTime > v.openingTime, {
+    error: "Closing time must be after opening time",
+    path: ["closingTime"],
+  });
+export type WorkingDayInput = z.input<typeof workingDaySchema>;
+
+/** 0 = Sunday … 6 = Saturday, for a "yyyy-MM-dd" date (no time zone issues). */
+export function weekdayOf(date: string): number {
+  const [y, m, d] = date.split("-").map(Number);
+  return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).getUTCDay();
+}

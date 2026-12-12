@@ -1,8 +1,9 @@
-import { CalendarOffIcon, StoreIcon } from "lucide-react";
+import { CalendarCheckIcon, CalendarOffIcon, StoreIcon } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 
+import { BannerCarousel } from "@/components/customer/banner-carousel";
 import { AnnouncementList } from "@/components/customer/announcement-list";
 import { LiveStock } from "@/components/customer/live-stock";
 import { ReviewForm } from "@/components/customer/review-form";
@@ -22,7 +23,7 @@ import {
   getOpenStatus,
   timingsText,
 } from "@/lib/utils/open-status";
-import { formatDateIST } from "@/lib/utils/time";
+import { formatDateIST, formatTime12h } from "@/lib/utils/time";
 
 export default function Page() {
   return (
@@ -86,36 +87,8 @@ async function Home() {
         </p>
       </section>
 
-      {/* 3. Banners */}
-      {home.banners.length > 0 && (
-        <section aria-label="Offers and notices">
-          <ul className="-mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-2">
-            {home.banners.map((banner) => (
-              <li
-                key={banner.id}
-                className="relative w-[85%] shrink-0 snap-center overflow-hidden rounded-xl border bg-muted sm:w-[60%]"
-              >
-                {/* eslint-disable-next-line @next/next/no-img-element -- public Storage URL */}
-                <img
-                  src={banner.image_url}
-                  alt={banner.title ?? "Shop banner"}
-                  className="aspect-[2/1] w-full object-cover"
-                />
-                {(banner.title || banner.link_text) && (
-                  <div className="absolute inset-x-0 bottom-0 bg-black/55 p-2 text-white">
-                    {banner.title && (
-                      <p className="text-sm font-semibold">{banner.title}</p>
-                    )}
-                    {banner.link_text && (
-                      <p className="text-xs">{banner.link_text}</p>
-                    )}
-                  </div>
-                )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+      {/* 3. Banners: swipe carousel, max 5 (Phase 8) */}
+      {home.banners.length > 0 && <BannerCarousel banners={home.banners} />}
 
       {/* 4 + 5. My card's stock (live) and the other cards */}
       <section aria-labelledby="my-stock" className="flex flex-col gap-3">
@@ -155,7 +128,7 @@ async function Home() {
         <AnnouncementList announcements={home.announcements} />
       </section>
 
-      {/* 7. Holidays in the next 7 days */}
+      {/* 7. Holidays (and special working days) in the next 7 days */}
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Upcoming holidays</h2>
         {home.holidays.length === 0 ? (
@@ -164,18 +137,39 @@ async function Home() {
           </p>
         ) : (
           <ul className="flex flex-col gap-2">
-            {home.holidays.map((h) => (
-              <li key={h.id} className="flex items-center gap-2 text-sm">
-                <CalendarOffIcon
-                  className="size-4 text-stock-out"
-                  aria-hidden
-                />
-                <span className="font-medium">{formatDateIST(h.date)}</span>
-                {h.reason && (
-                  <span className="text-muted-foreground">· {h.reason}</span>
-                )}
-              </li>
-            ))}
+            {home.holidays.map((h) => {
+              const working =
+                h.kind === "working" && h.opening_time && h.closing_time;
+              return (
+                <li
+                  key={h.id}
+                  className="flex flex-wrap items-center gap-x-2 text-sm"
+                >
+                  {working ? (
+                    <CalendarCheckIcon
+                      className="size-4 text-stock-available"
+                      aria-hidden
+                    />
+                  ) : (
+                    <CalendarOffIcon
+                      className="size-4 text-stock-out"
+                      aria-hidden
+                    />
+                  )}
+                  <span className="font-medium">{formatDateIST(h.date)}</span>
+                  {working && (
+                    <span className="text-stock-available">
+                      · Open (special working day){" "}
+                      {formatTime12h(h.opening_time!)} –{" "}
+                      {formatTime12h(h.closing_time!)}
+                    </span>
+                  )}
+                  {h.reason && (
+                    <span className="text-muted-foreground">· {h.reason}</span>
+                  )}
+                </li>
+              );
+            })}
           </ul>
         )}
       </section>

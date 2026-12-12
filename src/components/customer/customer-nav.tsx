@@ -16,25 +16,37 @@ const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
 /**
  * Card holder navigation: a bottom bar on phones, a row of tabs on wider
  * screens. usePathname() is request data, so it streams in (Suspense).
+ * `notificationsBadge`: the red unread number, made by the layout (a server
+ * component reads the first count) and shown on the bell icon.
  */
-export function CustomerNav() {
+export function CustomerNav({
+  notificationsBadge,
+}: {
+  notificationsBadge?: React.ReactNode;
+}) {
   return (
     <nav
       aria-label="Main"
       className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:static md:border-t-0 md:border-b md:pb-0"
     >
-      <Suspense fallback={<Links pathname={null} />}>
-        <LinksWithPathname />
+      <Suspense fallback={<Links pathname={null} badge={null} />}>
+        <LinksWithPathname badge={notificationsBadge} />
       </Suspense>
     </nav>
   );
 }
 
-function LinksWithPathname() {
-  return <Links pathname={usePathname()} />;
+function LinksWithPathname({ badge }: { badge: React.ReactNode }) {
+  return <Links pathname={usePathname()} badge={badge} />;
 }
 
-function Links({ pathname }: { pathname: string | null }) {
+function Links({
+  pathname,
+  badge,
+}: {
+  pathname: string | null;
+  badge: React.ReactNode;
+}) {
   return (
     <div className="mx-auto flex max-w-3xl md:gap-2 md:px-4">
       {ITEMS.map(({ href, label, icon: Icon }) => {
@@ -54,7 +66,10 @@ function Links({ pathname }: { pathname: string | null }) {
                 : "text-muted-foreground",
             )}
           >
-            <Icon className="size-6 md:size-4" aria-hidden />
+            <span className="relative">
+              <Icon className="size-6 md:size-4" aria-hidden />
+              {href === "/notifications" && badge}
+            </span>
             {label}
           </Link>
         );

@@ -18,7 +18,20 @@ export type ShopTimings = {
   weekly_off: number[]; // 0 = Sunday ... 6 = Saturday
 };
 
-export type Holiday = { date: string; reason: string | null }; // "2026-12-25"
+/**
+ * A special day from shop_holidays ("2026-12-25").
+ *  kind "holiday" (default) → closed all day;
+ *  kind "working"           → OPEN that day with its own times, even on a
+ *                             weekly off day (government-declared working
+ *                             Sunday). The normal lunch break still applies.
+ */
+export type Holiday = {
+  date: string;
+  reason: string | null;
+  kind?: string; // "holiday" | "working" (the DB column is text)
+  opening_time?: string | null;
+  closing_time?: string | null;
+};
 
 export type NextOpening = {
   /** 0 = later today, 1 = tomorrow, ... */
@@ -28,7 +41,13 @@ export type NextOpening = {
 };
 
 export type OpenStatus =
-  | { kind: "open"; closesAt: string; lunchStartsAt: string | null }
+  | {
+      kind: "open";
+      closesAt: string;
+      lunchStartsAt: string | null;
+      /** Today is a special working day (normally a weekly off). */
+      specialDay?: boolean;
+    }
   | { kind: "lunch"; reopensAt: string }
   | {
       kind: "closed";
@@ -65,40 +84,63 @@ export function getOpenStatus(
     : null;
   const lunchEnd = shop.lunch_break_end ? toHMS(shop.lunch_break_end) : null;
 
-  const holidayOn = (date: string) => holidays.find((h) => h.date === date);
-  const isWorkingDay = (date: string, weekday: number) =>
-    !shop.weekly_off.includes(weekday) && !holidayOn(date);
+  const specialOn = (date: string) => holidays.find((h) => h.date === date);
+
+  /** Opening + closing for a date, or null when the shop is closed all day. */
+  const hoursOn = (
+    date: string,
+    weekday: number,
+  ): { open: string; close: string } | null => {
+    const special = specialOn(date);
+    if (special) {
+      if (
+        special.kind === "working" &&
+        special.opening_time &&
+        special.closing_time
+      ) {
+        return {
+          open: toHMS(special.opening_time),
+          close: toHMS(special.closing_time),
+        };
+      }
+      return null; // holiday
+    }
+    if (shop.weekly_off.includes(weekday)) return null;
+    return { open: opening, close: closing };
+  };
 
   /** The next working day after today (within two weeks). */
   const nextWorkingDay = (): NextOpening | null => {
     for (let i = 1; i <= 14; i++) {
       const day = addDays(today, i);
-      if (isWorkingDay(day.date, day.dow)) {
-        return { daysFromToday: i, date: day.date, time: opening };
+      const hours = hoursOn(day.date, day.dow);
+      if (hours) {
+        return { daysFromToday: i, date: day.date, time: hours.open };
       }
     }
     return null;
   };
 
-  const holiday = holidayOn(today);
-  if (holiday) {
-    return {
-      kind: "holiday",
-      reason: holiday.reason,
-      nextOpening: nextWorkingDay(),
-    };
-  }
-  if (shop.weekly_off.includes(dow)) {
+  const special = specialOn(today);
+  const hours = hoursOn(today, dow);
+  if (!hours) {
+    if (special) {
+      return {
+        kind: "holiday",
+        reason: special.reason,
+        nextOpening: nextWorkingDay(),
+      };
+    }
     return { kind: "closed", why: "weekly-off", nextOpening: nextWorkingDay() };
   }
-  if (time < opening) {
+  if (time < hours.open) {
     return {
       kind: "closed",
       why: "before-opening",
-      nextOpening: { daysFromToday: 0, date: today, time: opening },
+      nextOpening: { daysFromToday: 0, date: today, time: hours.open },
     };
   }
-  if (time >= closing) {
+  if (time >= hours.close) {
     return {
       kind: "closed",
       why: "after-closing",
@@ -110,8 +152,9 @@ export function getOpenStatus(
   }
   return {
     kind: "open",
-    closesAt: closing,
+    closesAt: hours.close,
     lunchStartsAt: lunchStart && time < lunchStart ? lunchStart : null,
+    ...(special && { specialDay: true }),
   };
 }
 
@@ -147,7 +190,7 @@ export function describeOpenStatus(status: OpenStatus): {
     case "open":
       return {
         tone: "green",
-        text: `Open now · closes ${formatTime12h(status.closesAt)}`,
+        text: `Open now${status.specialDay ? " (special working day)" : ""} · closes ${formatTime12h(status.closesAt)}`,
       };
     case "lunch":
       return {

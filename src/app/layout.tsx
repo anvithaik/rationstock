@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans, Noto_Sans_Malayalam } from "next/font/google";
+import { SerwistProvider } from "@serwist/next/react";
 
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -43,8 +44,25 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
       className={`${notoSans.variable} ${notoSansMalayalam.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
-        <TooltipProvider>{children}</TooltipProvider>
-        <Toaster richColors position="top-center" />
+        {/*
+          Registers the service worker (public/sw.js) that receives push
+          notifications. Off in `next dev` (sw.js is made by `npm run build`),
+          unless NEXT_PUBLIC_ENABLE_SW_IN_DEV=true — then run
+          `npx serwist build serwist.config.mjs` once first.
+          Page caching (cacheOnNavigation / reloadOnOnline) waits for Phase 9.
+        */}
+        <SerwistProvider
+          swUrl="/sw.js"
+          disable={
+            process.env.NODE_ENV === "development" &&
+            process.env.NEXT_PUBLIC_ENABLE_SW_IN_DEV !== "true"
+          }
+          cacheOnNavigation={false}
+          reloadOnOnline={false}
+        >
+          <TooltipProvider>{children}</TooltipProvider>
+          <Toaster richColors position="top-center" />
+        </SerwistProvider>
       </body>
     </html>
   );

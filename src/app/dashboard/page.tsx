@@ -13,6 +13,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { OpenStatusBadge } from "@/components/shared/open-status-badge";
+import { PushToggle } from "@/components/shared/push-toggle";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMyApprovedShop } from "@/lib/data/shops";
@@ -95,7 +96,7 @@ async function Overview() {
       ? ratingList.reduce((sum, r) => sum + r.rating, 0) / ratingList.length
       : null;
 
-  const nextHoliday = holidays[0];
+  const nextHoliday = holidays.find((h) => h.kind === "holiday");
 
   return (
     <main className="flex flex-col gap-6 px-4 py-6 md:px-6">
@@ -211,6 +212,9 @@ async function Overview() {
           hint={`${ratingList.length} review${ratingList.length === 1 ? "" : "s"}`}
         />
       </section>
+
+      {/* Phase 8: the daily 7 PM reminder reaches the owner by push. */}
+      <PushToggle audience="owner" />
     </main>
   );
 }

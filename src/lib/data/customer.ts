@@ -3,9 +3,14 @@ import "server-only";
 import { addDays, parseISO } from "date-fns";
 import { formatInTimeZone } from "date-fns-tz";
 
-import { requireRole, type CurrentUser } from "@/lib/auth/session";
+import {
+  getCurrentUser,
+  requireRole,
+  type CurrentUser,
+} from "@/lib/auth/session";
 import type { CardType } from "@/lib/constants";
 import { currentTime, todayIST } from "@/lib/data/stock";
+import { countUnread } from "@/lib/notifications/unread";
 import { createClient } from "@/lib/supabase/server";
 import {
   describeOpenStatus,
@@ -110,7 +115,7 @@ export async function getSelectableShops(params: {
   const { data: holidays } = shops.length
     ? await supabase
         .from("shop_holidays")
-        .select("shop_id, date, reason")
+        .select("shop_id, date, reason, kind, opening_time, closing_time")
         .in(
           "shop_id",
           shops.map((s) => s.id),
@@ -158,16 +163,17 @@ export async function getHomeData(shopId: string, cardType: CardType) {
     await Promise.all([
       supabase.from("shops").select("*").eq("id", shopId).maybeSingle(),
       // RLS already hides inactive / out-of-date banners from customers.
+      // Max 5 active per shop (DB trigger); the limit is just a safety net.
       supabase
         .from("banners")
         .select("id, image_url, title, link_text")
         .eq("shop_id", shopId)
         .order("created_at", { ascending: false })
-        .limit(10),
+        .limit(5),
       announcementsQuery(supabase, shopId, cardType).limit(3),
       supabase
         .from("shop_holidays")
-        .select("id, date, reason")
+        .select("id, date, reason, kind, opening_time, closing_time")
         .eq("shop_id", shopId)
         .gte("date", today)
         .lte("date", weekAhead)
@@ -240,4 +246,35 @@ export async function getAnnouncements(shopId: string, cardType: CardType) {
     50,
   );
   return data ?? [];
+}
+
+// ------------------------------------------------------- unread badge
+
+/**
+ * For the red number on the Notifications tab. null = no badge (not a
+ * customer, or no shop / card chosen yet). Never redirects: it sits in the
+ * shared navigation bar.
+ */
+export async function getUnreadInfo() {
+  const user = await getCurrentUser();
+  if (!user || user.role !== "user") return null;
+  const supabase = await createClient();
+  const { data: profile } = await supabase
+    .from("profiles")
+    .select("selected_shop_id, card_type, notifications_seen_at")
+    .eq("id", user.id)
+    .maybeSingle();
+  if (!profile?.selected_shop_id || !profile.card_type) return null;
+
+  return {
+    shopId: profile.selected_shop_id,
+    cardType: profile.card_type,
+    seenAt: profile.notifications_seen_at,
+    count: await countUnread(
+      supabase,
+      profile.selected_shop_id,
+      profile.card_type,
+      profile.notifications_seen_at,
+    ),
+  };
 }

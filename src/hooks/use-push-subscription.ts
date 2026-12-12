@@ -1,0 +1,71 @@
+"use client";
+
+import { useCallback, useEffect, useState } from "react";
+
+import {
+  detectPushSupport,
+  disablePush,
+  enablePush,
+  getCurrentSubscription,
+  getRegistration,
+} from "@/lib/push/client";
+
+/**
+ * The state of push notifications ON THIS DEVICE.
+ * (Push is per browser: turning it on on your phone doesn't turn it on on
+ * your laptop.)
+ */
+export type PushState =
+  | "loading"
+  | "unsupported" // browser can't do push
+  | "ios-needs-install" // iPhone: Add to Home Screen first
+  | "no-worker" // service worker missing (e.g. `next dev`)
+  | "denied" // user blocked notifications in browser settings
+  | "off"
+  | "on";
+
+export function usePushSubscription() {
+  const [state, setState] = useState<PushState>("loading");
+  const [busy, setBusy] = useState(false);
+
+  const refresh = useCallback(async () => {
+    const support = detectPushSupport();
+    if (support !== "ok") return setState(support);
+    if (Notification.permission === "denied") return setState("denied");
+    if (!(await getRegistration())) return setState("no-worker");
+    const sub = await getCurrentSubscription();
+    setState(sub && Notification.permission === "granted" ? "on" : "off");
+  }, []);
+
+  useEffect(() => {
+    // Reads browser-only APIs, so it must run after mount.
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- sync with browser state
+    void refresh();
+  }, [refresh]);
+
+  const run = useCallback(
+    async (action: () => Promise<void>) => {
+      setBusy(true);
+      try {
+        await action();
+        return null;
+      } catch (error) {
+        return error instanceof Error
+          ? error.message
+          : "Something went wrong. Please try again.";
+      } finally {
+        await refresh();
+        setBusy(false);
+      }
+    },
+    [refresh],
+  );
+
+  return {
+    state,
+    busy,
+    /** Returns an error message, or null on success. */
+    enable: () => run(enablePush),
+    disable: () => run(disablePush),
+  };
+}

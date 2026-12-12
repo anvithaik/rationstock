@@ -1,5 +1,6 @@
 import { Suspense } from "react";
 
+import { NotifyArrivalsProvider } from "@/components/dashboard/notify-arrivals";
 import { PageFrame } from "@/components/shared/page-frame";
 import { StockGrid } from "@/components/stock/stock-grid";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,13 +44,16 @@ async function StockEditor() {
           ? `Last saved: ${updatedAgo(lastUpdate, currentTime()).replace("Updated ", "")}`
           : "Not saved yet."}
       </p>
-      {/* key: a fresh grid after every save (router.refresh brings new rows). */}
-      <StockGrid
-        key={lastUpdate ?? "new"}
-        items={items}
-        cells={cells}
-        today={todayIST()}
-      />
+      {/* key: a fresh grid after every save (router.refresh brings new rows).
+          The provider stays outside it, so "Notify customers?" survives. */}
+      <NotifyArrivalsProvider shopName={shop.shop_name}>
+        <StockGrid
+          key={lastUpdate ?? "new"}
+          items={items}
+          cells={cells}
+          today={todayIST()}
+        />
+      </NotifyArrivalsProvider>
     </div>
   );
 }

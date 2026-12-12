@@ -20,6 +20,8 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          push_sent_at: string | null
+          push_sent_count: number | null
           send_push: boolean
           shop_id: string
           target_card_types: Database["public"]["Enums"]["card_type"][] | null
@@ -32,6 +34,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          push_sent_at?: string | null
+          push_sent_count?: number | null
           send_push?: boolean
           shop_id: string
           target_card_types?: Database["public"]["Enums"]["card_type"][] | null
@@ -43,6 +47,8 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          push_sent_at?: string | null
+          push_sent_count?: number | null
           send_push?: boolean
           shop_id?: string
           target_card_types?: Database["public"]["Enums"]["card_type"][] | null
@@ -198,6 +204,7 @@ export type Database = {
           id: string
           lat: number | null
           lng: number | null
+          notifications_seen_at: string
           onboarded: boolean
           phone: string | null
           place: string | null
@@ -217,6 +224,7 @@ export type Database = {
           id: string
           lat?: number | null
           lng?: number | null
+          notifications_seen_at?: string
           onboarded?: boolean
           phone?: string | null
           place?: string | null
@@ -235,6 +243,7 @@ export type Database = {
           id?: string
           lat?: number | null
           lng?: number | null
+          notifications_seen_at?: string
           onboarded?: boolean
           phone?: string | null
           place?: string | null
@@ -402,24 +411,33 @@ export type Database = {
       }
       shop_holidays: {
         Row: {
+          closing_time: string | null
           created_at: string
           date: string
           id: string
+          kind: string
+          opening_time: string | null
           reason: string | null
           shop_id: string
         }
         ComputedFields: never
         Insert: {
+          closing_time?: string | null
           created_at?: string
           date: string
           id?: string
+          kind?: string
+          opening_time?: string | null
           reason?: string | null
           shop_id: string
         }
         Update: {
+          closing_time?: string | null
           created_at?: string
           date?: string
           id?: string
+          kind?: string
+          opening_time?: string | null
           reason?: string | null
           shop_id?: string
         }
@@ -790,11 +808,25 @@ export type Database = {
         Args: { p_appeal_id: string; p_reply: string }
         Returns: undefined
       }
+      holiday_tomorrow_audience: {
+        Args: { p_date: string }
+        Returns: {
+          preferred_language: string
+          reason: string
+          shop_id: string
+          shop_name: string
+          user_id: string
+        }[]
+      }
       is_api_user: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_approved_shop: { Args: { p_shop_id: string }; Returns: boolean }
       is_my_selected_shop: { Args: { p_shop_id: string }; Returns: boolean }
       is_shop_owner: { Args: { p_shop_id: string }; Returns: boolean }
       is_super_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
+      mark_notifications_seen: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       nearby_shops: {
         Args: { p_lat: number; p_lng: number; p_radius_km?: number }
         Returns: {
@@ -826,6 +858,26 @@ export type Database = {
         Returns: {
           last_stock_update: string
           shop_id: string
+        }[]
+      }
+      shop_push_audience: {
+        Args: {
+          p_card_types: Database["public"]["Enums"]["card_type"][]
+          p_shop_id: string
+        }
+        Returns: {
+          preferred_language: string
+          user_id: string
+        }[]
+      }
+      stale_stock_owners: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          last_update: string
+          preferred_language: string
+          shop_id: string
+          shop_name: string
+          user_id: string
         }[]
       }
       submit_shop_appeal: { Args: { p_message: string }; Returns: string }
