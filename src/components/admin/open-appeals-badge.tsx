@@ -10,7 +10,7 @@ export async function OpenAppealsBadge() {
   if (count === 0) return null;
   return (
     <span
-      className="ml-auto min-w-6 rounded-full bg-destructive px-1.5 text-center text-xs leading-6 font-semibold text-white tabular-nums"
+      className="ml-auto min-w-6 rounded-full bg-secondary px-1.5 text-center text-xs leading-6 font-bold text-secondary-foreground tabular-nums"
       aria-label={`${count} open`}
     >
       {count}

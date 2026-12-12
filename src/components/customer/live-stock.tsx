@@ -1,6 +1,13 @@
 "use client";
 
-import { ChevronDownIcon, RadioIcon } from "lucide-react";
+import {
+  ChevronDownIcon,
+  ClockIcon,
+  PackageCheckIcon,
+  PackageXIcon,
+  RadioIcon,
+  type LucideIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ReportStockDialog } from "@/components/customer/report-stock-dialog";
@@ -16,7 +23,11 @@ import {
   type CardType,
   type Language,
 } from "@/lib/constants";
+import { saveSnapshot } from "@/lib/offline/snapshot";
 import { createClient } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+import { updatedAgo } from "@/lib/utils/freshness";
+import { summarizeCardStock } from "@/lib/utils/stock-summary";
 import { STOCK_STATUSES } from "@/lib/validations/stock";
 import type { Database } from "@/types/database";
 
@@ -55,6 +66,7 @@ const FLASH_MS = 4000;
  */
 export function LiveStock({
   shopId,
+  shopName,
   myCard,
   language,
   items,
@@ -63,6 +75,8 @@ export function LiveStock({
   initialReported,
 }: {
   shopId: string;
+  /** Saved with the offline snapshot ("last saved stock of <shop>"). */
+  shopName: string;
   myCard: CardType;
   language: Language;
   items: CardStockItem[];
@@ -78,6 +92,22 @@ export function LiveStock({
     () => new Set(initialReported),
   );
   const [live, setLive] = useState(false);
+
+  // Keep the latest stock in this phone, for the /offline page (Phase 9).
+  useEffect(() => {
+    saveSnapshot({
+      savedAt: new Date().toISOString(),
+      shopName,
+      myCard,
+      language,
+      items: items.map(({ id, name_en, name_ml }) => ({
+        id,
+        name_en,
+        name_ml,
+      })),
+      cells,
+    });
+  }, [shopName, myCard, language, items, cells]);
 
   // "Updated 5 minutes ago" keeps counting while the page is open.
   useEffect(() => {
@@ -132,9 +162,39 @@ export function LiveStock({
   };
 
   const otherCards = CARD_TYPES.filter((c) => c !== myCard);
+  const summary = summarizeCardStock(
+    cells,
+    myCard,
+    new Set(items.map((i) => i.id)),
+  );
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Three live numbers for MY card (real rows, updated by Realtime) */}
+      <div className="grid grid-cols-3 gap-3">
+        <SummaryTile
+          icon={PackageCheckIcon}
+          iconClass="bg-stock-available text-white"
+          label="Available now"
+          value={`${summary.available} item${summary.available === 1 ? "" : "s"}`}
+        />
+        <SummaryTile
+          icon={PackageXIcon}
+          iconClass="bg-stock-out text-white"
+          label="Out of stock"
+          value={`${summary.outOfStock} item${summary.outOfStock === 1 ? "" : "s"}`}
+        />
+        <SummaryTile
+          icon={ClockIcon}
+          iconClass="bg-secondary text-secondary-foreground"
+          label="Last update"
+          value={
+            summary.lastUpdate
+              ? updatedAgo(summary.lastUpdate, now).replace(/^Updated /, "")
+              : "No data yet"
+          }
+        />
+      </div>
       <CardStockView
         items={items}
         cells={cells}
@@ -195,6 +255,34 @@ export function LiveStock({
           </Tabs>
         </div>
       </details>
+    </div>
+  );
+}
+
+/** One small white card with a round icon, like the reference design. */
+function SummaryTile({
+  icon: Icon,
+  iconClass,
+  label,
+  value,
+}: {
+  icon: LucideIcon;
+  iconClass: string;
+  label: string;
+  value: string;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-1.5 rounded-2xl border bg-card p-3 text-center shadow-sm">
+      <span
+        className={cn(
+          "flex size-10 items-center justify-center rounded-full",
+          iconClass,
+        )}
+      >
+        <Icon className="size-5" aria-hidden />
+      </span>
+      <span className="text-xs text-muted-foreground">{label}</span>
+      <span className="text-sm leading-tight font-bold">{value}</span>
     </div>
   );
 }

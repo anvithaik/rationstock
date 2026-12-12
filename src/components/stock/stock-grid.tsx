@@ -20,6 +20,7 @@ import {
   type ItemUnit,
 } from "@/lib/constants";
 import type { StockCell, StockItem } from "@/lib/data/stock";
+import { OFFLINE_SAVE_MESSAGE, isOffline } from "@/lib/offline/network";
 import { cn } from "@/lib/utils";
 import {
   parseQuantity,
@@ -199,6 +200,10 @@ export function StockGrid({
       }
     }
 
+    if (isOffline()) {
+      toast.error(OFFLINE_SAVE_MESSAGE);
+      return;
+    }
     startTransition(async () => {
       const result = await saveStock(payload);
       if (!result.ok) {

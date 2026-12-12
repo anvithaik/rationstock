@@ -64,39 +64,47 @@
 }
 
 :root {
-  --background: oklch(1 0 0);
-  --foreground: oklch(0.145 0 0);
-  --card: oklch(1 0 0);
-  --card-foreground: oklch(0.145 0 0);
-  --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.145 0 0);
-  /* Brand: deep green (food / ration theme), high contrast with white text */
-  --primary: oklch(0.48 0.13 155);
-  --primary-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.97 0 0);
-  --secondary-foreground: oklch(0.205 0 0);
-  --muted: oklch(0.97 0 0);
-  --muted-foreground: oklch(0.556 0 0);
-  --accent: oklch(0.97 0 0);
-  --accent-foreground: oklch(0.205 0 0);
+  /* RationStock theme: red + yellow (user's choice, 2026-12-12; they
+     tried blue and the original green, then came back to this one).
+       Deep Red #D50032 · Golden Yellow #FFC928 · Warm Cream #FFF8E7 ·
+       Dark Maroon #3D1018 (text).
+     Every shadcn component reads these variables, so changing them here
+     re-colours the whole app. White text on yellow is hard to read, so
+     yellow surfaces always use maroon text. */
+  --background: #fff8e7;
+  --foreground: #3d1018;
+  --card: #ffffff;
+  --card-foreground: #3d1018;
+  --popover: #ffffff;
+  --popover-foreground: #3d1018;
+  --primary: #d50032;
+  --primary-foreground: #ffffff;
+  --secondary: #ffc928;
+  --secondary-foreground: #3d1018;
+  --muted: #f9eed4;
+  --muted-foreground: #74464e;
+  --accent: #fff1c4;
+  --accent-foreground: #3d1018;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0 0);
-  --input: oklch(0.922 0 0);
-  --ring: oklch(0.6 0.13 155);
-  --chart-1: oklch(0.87 0 0);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
-  --radius: 0.625rem;
-  --sidebar: oklch(0.985 0 0);
-  --sidebar-foreground: oklch(0.145 0 0);
-  --sidebar-primary: oklch(0.205 0 0);
-  --sidebar-primary-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.97 0 0);
-  --sidebar-accent-foreground: oklch(0.205 0 0);
-  --sidebar-border: oklch(0.922 0 0);
-  --sidebar-ring: oklch(0.708 0 0);
+  --border: #eedcb8;
+  --input: #e4cfa6;
+  --ring: #d50032;
+  /* Charts (Phase 10): red, gold, maroon, orange, rose */
+  --chart-1: #d50032;
+  --chart-2: #ffc928;
+  --chart-3: #7a1029;
+  --chart-4: #f08a24;
+  --chart-5: #f4a3b4;
+  --radius: 0.75rem;
+  /* The red sidebar (Customer + Super Admin) */
+  --sidebar: #c4002e;
+  --sidebar-foreground: #ffffff;
+  --sidebar-primary: #ffc928;
+  --sidebar-primary-foreground: #3d1018;
+  --sidebar-accent: rgb(255 255 255 / 0.12);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgb(255 255 255 / 0.18);
+  --sidebar-ring: #ffc928;
 
   --ration-aay: oklch(0.86 0.17 92);
   --ration-phh: oklch(0.78 0.13 350);

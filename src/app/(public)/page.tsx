@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BellRing, Mic, Store } from "lucide-react";
 
+import { BrandMark } from "@/components/shared/brand-logo";
 import { buttonVariants } from "@/components/ui/button";
 import {
   APP_NAME,
@@ -17,6 +18,7 @@ export default function LandingPage() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-10 px-4 py-12">
       <section className="flex flex-col gap-4 text-center">
+        <BrandMark className="mx-auto size-24" />
         <h1 className="text-4xl font-bold tracking-tight text-primary">
           {APP_NAME}
         </h1>

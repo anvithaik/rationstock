@@ -17,7 +17,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { clearSnapshot } from "@/lib/offline/snapshot";
 import { forgetDeviceOnLogout } from "@/lib/push/client";
+import { cn } from "@/lib/utils";
+
+/** Ghost button on the red header/sidebar. */
+const ON_DARK =
+  "text-white hover:bg-white/15 hover:text-white aria-expanded:bg-white/15 aria-expanded:text-white";
 
 /**
  * Logout, with a simple "Log out?" confirmation first (user's choice,
@@ -29,7 +35,15 @@ import { forgetDeviceOnLogout } from "@/lib/push/client";
  * (This must happen while still logged in — the server checks who owns
  * the row.) It gives up after 3 s, so logout is never stuck.
  */
-export function LogoutButton() {
+export function LogoutButton({
+  tone = "default",
+  wide = false,
+}: {
+  /** "onDark": white text, for the red header and sidebar. */
+  tone?: "default" | "onDark";
+  /** Full width with the word always shown (sidebar). */
+  wide?: boolean;
+} = {}) {
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -41,6 +55,8 @@ export function LogoutButton() {
         toast.error(result.message);
         return;
       }
+      // Phase 9: forget the offline stock copy kept on this phone.
+      clearSnapshot();
       // A full page load, not a client-side jump: nothing of the previous
       // person's pages stays in the browser's memory. It lands on the
       // "Get started" page (user's choice, 2026-12-12); Back from there
@@ -54,10 +70,19 @@ export function LogoutButton() {
   return (
     <AlertDialog open={open} onOpenChange={(next) => !pending && setOpen(next)}>
       <AlertDialogTrigger
-        render={<Button variant="ghost" aria-label="Log out" />}
+        render={
+          <Button
+            variant="ghost"
+            aria-label="Log out"
+            className={cn(
+              tone === "onDark" && ON_DARK,
+              wide && "w-full justify-start",
+            )}
+          />
+        }
       >
         <LogOut aria-hidden />
-        <span className="hidden sm:inline">Logout</span>
+        <span className={cn(!wide && "hidden sm:inline")}>Logout</span>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

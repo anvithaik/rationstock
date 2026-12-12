@@ -8,9 +8,11 @@ import { getAnnouncements, requireCustomer } from "@/lib/data/customer";
 
 export default function Page() {
   return (
-    <main className="flex flex-col gap-6 px-4 py-6">
+    <main className="flex flex-col gap-6 px-4 py-6 md:px-6">
       <div className="flex flex-col gap-1">
         <h1 className="text-2xl font-bold">Notifications</h1>
+        {/* short gold line under the title (red/gold theme) */}
+        <span className="h-1 w-12 rounded-full bg-secondary" aria-hidden />
         <p className="text-muted-foreground">
           Announcements from your ration shop, newest first.
         </p>

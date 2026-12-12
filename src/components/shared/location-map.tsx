@@ -86,8 +86,8 @@ export default function LocationMap({
             center={[value.lat, value.lng]}
             radius={10}
             pathOptions={{
-              color: "#15803d",
-              fillColor: "#15803d",
+              color: "#d50032", // brand red
+              fillColor: "#d50032",
               fillOpacity: 0.5,
             }}
           />

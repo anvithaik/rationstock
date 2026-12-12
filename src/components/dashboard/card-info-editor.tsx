@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { CARD_TYPE_INFO, CARD_TYPES, type CardType } from "@/lib/constants";
 import type { CardInfoEntry, CardInfoItem } from "@/lib/data/card-info";
+import { OFFLINE_SAVE_MESSAGE, isOffline } from "@/lib/offline/network";
 import { cn } from "@/lib/utils";
 import {
   CARD_INFO_PRICE_MAX,
@@ -97,6 +98,10 @@ export function CardInfoEditor({
   }
 
   function save(cardType: CardType) {
+    if (isOffline()) {
+      toast.error(OFFLINE_SAVE_MESSAGE);
+      return;
+    }
     startTransition(async () => {
       const result = await saveCardInfo({ cardType, rows: rows[cardType] });
       if (!result.ok) {

@@ -14,8 +14,12 @@ import { createClient } from "@/lib/supabase/server";
 
 export default function Page() {
   return (
-    <main className="flex flex-col gap-6 px-4 py-6">
-      <h1 className="text-2xl font-bold">Profile</h1>
+    <main className="flex flex-col gap-6 px-4 py-6 md:px-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-2xl font-bold">Profile</h1>
+        {/* short gold line under the title (red/gold theme) */}
+        <span className="h-1 w-12 rounded-full bg-secondary" aria-hidden />
+      </div>
       <Suspense
         fallback={
           <div className="flex flex-col gap-4">

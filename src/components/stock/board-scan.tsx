@@ -28,6 +28,7 @@ import {
   type StockPreviewRow,
 } from "@/lib/board/scan";
 import { CARD_TYPE_INFO, type CardType } from "@/lib/constants";
+import { OFFLINE_SAVE_MESSAGE, isOffline } from "@/lib/offline/network";
 import { cn } from "@/lib/utils";
 import { compressImage } from "@/lib/utils/image";
 import {
@@ -133,6 +134,10 @@ export function BoardScan({
 
   async function read() {
     if (!photo) return;
+    if (isOffline()) {
+      toast.error("No internet connection. Reading the board needs internet.");
+      return;
+    }
     setPhase({ name: "reading" });
     const form = new FormData();
     form.append("photo", photo, "board");
@@ -218,6 +223,10 @@ export function BoardScan({
       return;
     }
 
+    if (isOffline()) {
+      toast.error(OFFLINE_SAVE_MESSAGE);
+      return;
+    }
     startSaving(async () => {
       const result = await saveBoardScan({
         stock,

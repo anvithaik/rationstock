@@ -64,6 +64,10 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
             className={cn(
               "relative shrink-0 snap-center overflow-hidden rounded-xl border bg-muted",
               banners.length === 1 ? "w-full" : "w-[88%] sm:w-[70%]",
+              // Laptop: as wide as the row above (hero + quick buttons),
+              // shorter 4:1 shape there (user's choice); more banners →
+              // swipe/scroll.
+              "md:w-full",
             )}
           >
             {/* eslint-disable-next-line @next/next/no-img-element -- public Storage URL */}
@@ -71,7 +75,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
               src={banner.image_url}
               alt={banner.title ?? "Shop banner"}
               loading={index === 0 ? "eager" : "lazy"}
-              className="aspect-[2/1] w-full object-cover"
+              className="aspect-[2/1] w-full object-cover md:aspect-[4/1]"
             />
             {(banner.title || banner.link_text) && (
               <div className="absolute inset-x-0 bottom-0 bg-black/55 p-2 text-white">

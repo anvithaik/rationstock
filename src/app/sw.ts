@@ -7,30 +7,82 @@
  * background, even when our tab is closed. That is what lets a phone show a
  * notification when the app is not open.
  *
- * Phase 8: push notifications only (the "push" and "notificationclick"
- * events below). Phase 9 adds offline caching to this same file.
+ * Phase 8: push notifications (the "push" and "notificationclick" events).
+ * Phase 9: offline support (precache + the /offline fallback, below).
  *
  * Next.js ignores this file as a route: only page/layout/route files in
  * src/app become URLs.
  */
-import { Serwist, type PrecacheEntry, type SerwistGlobalConfig } from "serwist";
+import {
+  CacheFirst,
+  ExpirationPlugin,
+  NetworkOnly,
+  Serwist,
+  type PrecacheEntry,
+  type SerwistGlobalConfig,
+} from "serwist";
 
 import { parsePushPayload, safeInAppPath } from "../lib/push/payload";
 
 declare global {
   interface WorkerGlobalScope extends SerwistGlobalConfig {
-    // `serwist build` replaces this with the precache list (empty in Phase 8).
+    // `serwist build` replaces this with the precache list: the app's JS/CSS
+    // (.next/static), the icons (public/) and the /offline page.
     __SW_MANIFEST: (PrecacheEntry | string)[] | undefined;
   }
 }
 
 declare const self: ServiceWorkerGlobalScope;
 
+/**
+ * Phase 9 — offline. The rule is simple on purpose:
+ *  - App files (JS, CSS, icons) are saved on the phone at install
+ *    ("precache"); fonts are saved the first time they are used.
+ *  - Pages and data ALWAYS come from the network. We never show an old copy
+ *    of a page as if it were live (stock changes every day, and pages are
+ *    different for each logged-in person).
+ *  - If a page can't load (no internet), the saved /offline page is shown
+ *    instead; it shows the last stock this phone saw.
+ */
 const serwist = new Serwist({
   precacheEntries: self.__SW_MANIFEST,
   // A new sw.js takes over right away instead of waiting for every tab to close.
   skipWaiting: true,
   clientsClaim: true,
+  runtimeCaching: [
+    {
+      // Fonts (Noto Sans + Malayalam): kept the first time a page uses them,
+      // so the /offline page still shows proper Malayalam letters. Their
+      // file names contain a hash, so a saved copy is never out of date.
+      matcher: ({ request, sameOrigin, url }) =>
+        sameOrigin &&
+        request.destination === "font" &&
+        url.pathname.startsWith("/_next/static/media/"),
+      handler: new CacheFirst({
+        cacheName: "fonts",
+        plugins: [
+          new ExpirationPlugin({
+            maxEntries: 20,
+            maxAgeSeconds: 365 * 24 * 60 * 60,
+          }),
+        ],
+      }),
+    },
+    {
+      // Opening a page: network only — fallbacks (below) step in on failure.
+      matcher: ({ request, sameOrigin }) =>
+        sameOrigin && request.mode === "navigate",
+      handler: new NetworkOnly(),
+    },
+  ],
+  fallbacks: {
+    entries: [
+      {
+        url: "/offline",
+        matcher: ({ request }) => request.destination === "document",
+      },
+    ],
+  },
 });
 
 // ── 1. A push arrived from our server → show it as a notification ─────────
@@ -48,6 +100,8 @@ self.addEventListener("push", (event) => {
     self.registration.showNotification(payload.title, {
       body: payload.body,
       tag: payload.tag,
+      icon: "/icons/icon-192.png", // big picture next to the message
+      badge: "/icons/badge-96.png", // small white "RS" in the Android status bar
       data: { url: payload.url },
     }),
   );

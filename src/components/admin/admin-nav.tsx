@@ -13,6 +13,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { BrandLogo } from "@/components/shared/brand-logo";
+import { sidebarLinkClass } from "@/components/shared/sidebar-link";
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -21,7 +23,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { cn } from "@/lib/utils";
 
 /** Reports and Reviews are added in Phase 10. */
 const NAV_ITEMS = [
@@ -49,7 +50,7 @@ function NavLinksView({
   appealsBadge?: React.ReactNode;
 }) {
   return (
-    <nav aria-label="Super Admin" className="flex flex-col gap-1 p-2">
+    <nav aria-label="Super Admin" className="flex flex-col gap-1">
       {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
         const active = pathname !== null && isActive(pathname, href);
         return (
@@ -58,12 +59,7 @@ function NavLinksView({
             href={href}
             onClick={onNavigate}
             aria-current={active ? "page" : undefined}
-            className={cn(
-              "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              active
-                ? "bg-primary/10 text-primary"
-                : "text-muted-foreground hover:bg-muted hover:text-foreground",
-            )}
+            className={sidebarLinkClass(active)}
           >
             <Icon className="size-5" aria-hidden />
             {label}
@@ -99,19 +95,13 @@ function NavLinks(props: NavProps) {
   );
 }
 
-/** Desktop: always-visible sidebar. */
-export function AdminSidebar({
+/** Wide screens: the menu inside the red PortalSidebar. */
+export function AdminSidebarNav({
   appealsBadge,
 }: {
   appealsBadge?: React.ReactNode;
 }) {
-  return (
-    <aside className="hidden w-60 shrink-0 border-r md:block">
-      <div className="sticky top-14">
-        <NavLinks appealsBadge={appealsBadge} />
-      </div>
-    </aside>
-  );
+  return <NavLinks appealsBadge={appealsBadge} />;
 }
 
 /** Mobile: a ☰ button in the header that opens the same links in a drawer. */
@@ -128,21 +118,29 @@ export function AdminMobileNav({
           <Button
             variant="ghost"
             size="icon"
-            className="md:hidden"
+            className="text-white hover:bg-white/15 hover:text-white md:hidden"
             aria-label="Open menu"
           />
         }
       >
         <MenuIcon />
       </SheetTrigger>
-      <SheetContent side="left">
+      {/* The drawer is red like the desktop sidebar. */}
+      <SheetContent
+        side="left"
+        className="border-none bg-linear-to-b from-sidebar to-[#8f0021] text-sidebar-foreground"
+      >
         <SheetHeader>
-          <SheetTitle>Super Admin</SheetTitle>
+          <SheetTitle className="text-white">
+            <BrandLogo tone="onDark" subtitle="Super Admin" />
+          </SheetTitle>
         </SheetHeader>
-        <NavLinks
-          onNavigate={() => setOpen(false)}
-          appealsBadge={appealsBadge}
-        />
+        <div className="px-3">
+          <NavLinks
+            onNavigate={() => setOpen(false)}
+            appealsBadge={appealsBadge}
+          />
+        </div>
       </SheetContent>
     </Sheet>
   );

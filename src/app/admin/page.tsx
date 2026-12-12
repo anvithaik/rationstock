@@ -1,7 +1,15 @@
+import {
+  ClipboardCheckIcon,
+  MessageSquareWarningIcon,
+  StoreIcon,
+  UsersIcon,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
 
 import { AdminPage } from "@/components/admin/admin-page";
+import { SectionTitle } from "@/components/shared/section-title";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireRole } from "@/lib/auth/session";
@@ -15,10 +23,14 @@ import {
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
 
-/** Simple counts now; charts and report counts come in Phase 10. */
+/**
+ * Super Admin overview (redesign 2026-12-12, red/yellow theme). Every number is a
+ * live count from the database; nothing is sample data. Charts and report
+ * counts come in Phase 10 (user's decision), so there are none here yet.
+ */
 export default function Page() {
   return (
-    <AdminPage title="Overview" description="RationStock at a glance.">
+    <AdminPage title="Admin Panel" description="RationStock at a glance.">
       <Suspense fallback={<CountsSkeleton />}>
         <Counts />
       </Suspense>
@@ -34,7 +46,7 @@ const STATUS_LABELS: Record<ShopStatus, string> = {
 };
 
 async function Counts() {
-  await requireRole(["super_admin"]);
+  const me = await requireRole(["super_admin"]);
   const supabase = await createClient();
 
   // head: true = only count the rows, don't download them.
@@ -64,9 +76,66 @@ async function Counts() {
     count: shopResults[i]?.count ?? 0,
   }));
   const pending = shops.find((s) => s.status === "pending")?.count ?? 0;
+  const approved = shops.find((s) => s.status === "approved")?.count ?? 0;
+  const firstName = me.fullName?.trim().split(/\s+/)[0];
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Welcome banner */}
+      <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-primary to-[#a80026] p-5 text-primary-foreground shadow-md">
+        <svg
+          viewBox="0 0 400 120"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 size-full"
+          aria-hidden
+        >
+          <path
+            d="M220 120 C 290 90, 340 100, 400 40 V120 Z"
+            fill="#ffc928"
+            opacity="0.9"
+          />
+        </svg>
+        <div className="relative flex flex-col gap-1">
+          <p className="text-xl font-bold">
+            {firstName ? `Welcome back, ${firstName}!` : "Welcome back!"}
+          </p>
+          <p className="text-sm text-white/85">
+            Approve shops, manage items and keep RationStock running.
+          </p>
+        </div>
+      </section>
+
+      {/* The four key numbers, each opening its page */}
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <HighlightCard
+          href="/admin/shops"
+          icon={StoreIcon}
+          label="Approved shops"
+          value={approved}
+          tone="dark"
+        />
+        <HighlightCard
+          href="/admin/users"
+          icon={UsersIcon}
+          label="All accounts"
+          value={userResult.count ?? 0}
+          tone="light"
+        />
+        <HighlightCard
+          href="/admin/approvals"
+          icon={ClipboardCheckIcon}
+          label="Pending approvals"
+          value={pending}
+          tone="dark"
+        />
+        <HighlightCard
+          href="/admin/appeals"
+          icon={MessageSquareWarningIcon}
+          label="Open appeals"
+          value={openAppeals}
+          tone="light"
+        />
+      </div>
       {pending > 0 && (
         <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border-2 border-amber-300 bg-amber-50 p-4 text-amber-900">
           <p className="font-medium">
@@ -91,7 +160,7 @@ async function Counts() {
       )}
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Shops</h2>
+        <SectionTitle icon={StoreIcon}>Shops by status</SectionTitle>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
           {shops.map(({ status, count }) => (
             <StatCard
@@ -104,7 +173,7 @@ async function Counts() {
       </section>
 
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Users</h2>
+        <SectionTitle icon={UsersIcon}>Card holders by card type</SectionTitle>
         <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
           <StatCard label="All accounts" value={userResult.count ?? 0} />
           {CARD_TYPES.map((code, i) => (
@@ -121,6 +190,37 @@ async function Counts() {
   );
 }
 
+/** Big dark or light number card (reference design) that opens its page. */
+function HighlightCard({
+  href,
+  icon: Icon,
+  label,
+  value,
+  tone,
+}: {
+  href: string;
+  icon: LucideIcon;
+  label: string;
+  value: number;
+  tone: "dark" | "light";
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "flex flex-col items-center gap-1 rounded-2xl p-4 text-center shadow-md transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50",
+        tone === "dark"
+          ? "bg-linear-to-br from-primary to-[#a80026] text-primary-foreground"
+          : "bg-linear-to-br from-secondary to-[#f5b400] text-secondary-foreground",
+      )}
+    >
+      <Icon className="size-7" aria-hidden />
+      <span className="text-sm font-semibold">{label}</span>
+      <span className="text-3xl font-extrabold tabular-nums">{value}</span>
+    </Link>
+  );
+}
+
 function StatCard({
   label,
   value,
@@ -131,7 +231,7 @@ function StatCard({
   badgeClass?: string;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
+    <div className="flex flex-col gap-1 rounded-2xl border bg-card p-4 shadow-sm">
       <span className="flex items-center gap-2 text-sm text-muted-foreground">
         {badgeClass && (
           <span
@@ -149,8 +249,9 @@ function StatCard({
 function CountsSkeleton() {
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <Skeleton className="col-span-2 h-24 w-full rounded-3xl lg:col-span-4" />
       {Array.from({ length: 8 }, (_, i) => (
-        <Skeleton key={i} className="h-24 w-full rounded-xl" />
+        <Skeleton key={i} className="h-28 w-full rounded-2xl" />
       ))}
     </div>
   );

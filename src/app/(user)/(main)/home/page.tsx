@@ -1,4 +1,17 @@
-import { CalendarCheckIcon, CalendarOffIcon, StoreIcon } from "lucide-react";
+import {
+  BellIcon,
+  CalendarCheckIcon,
+  CalendarDaysIcon,
+  CalendarOffIcon,
+  ChevronRightIcon,
+  LifeBuoyIcon,
+  MegaphoneIcon,
+  PackageIcon,
+  ReceiptTextIcon,
+  StarIcon,
+  StoreIcon,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -9,6 +22,7 @@ import { EnablePushPrompt } from "@/components/customer/enable-push-prompt";
 import { LiveStock } from "@/components/customer/live-stock";
 import { ReviewForm } from "@/components/customer/review-form";
 import { OpenStatusBadge } from "@/components/shared/open-status-badge";
+import { SectionTitle } from "@/components/shared/section-title";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CARD_TYPE_INFO } from "@/lib/constants";
@@ -56,37 +70,63 @@ async function Home() {
   const status = describeOpenStatus(getOpenStatus(shop, home.holidays, now));
   const card = CARD_TYPE_INFO[cardType];
 
+  const firstName = profile.full_name?.trim().split(/\s+/)[0];
+
   return (
-    <main className="flex flex-col gap-6 px-4 py-6">
-      {/* 1. Header */}
-      <section className="flex items-center gap-3">
-        <div className="flex size-14 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-muted">
-          {shop.photo_url ? (
-            // eslint-disable-next-line @next/next/no-img-element -- public Storage URL
-            <img
-              src={shop.photo_url}
-              alt=""
-              className="size-full object-cover"
-            />
-          ) : (
-            <StoreIcon className="size-6 text-muted-foreground" aria-hidden />
-          )}
-        </div>
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold">{shop.shop_name}</h1>
-          <p className="text-sm text-muted-foreground">
-            ARD {shop.ard_number} · {shop.place}
+    <main className="flex flex-col gap-6 px-4 py-6 md:px-6">
+      {/* 1 + 2. Hero: greeting, my shop, open status + today's timings */}
+      <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-primary to-[#a80026] p-5 text-primary-foreground shadow-md">
+        <HeroWave />
+        <div className="relative flex flex-col gap-4">
+          <p className="text-xl font-bold">
+            {firstName ? `Hello, ${firstName}!` : "Hello!"}
           </p>
+          <div className="flex items-center gap-3">
+            <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/15 ring-2 ring-secondary">
+              {shop.photo_url ? (
+                // eslint-disable-next-line @next/next/no-img-element -- public Storage URL
+                <img
+                  src={shop.photo_url}
+                  alt=""
+                  className="size-full object-cover"
+                />
+              ) : (
+                <StoreIcon className="size-7 text-secondary" aria-hidden />
+              )}
+            </div>
+            <div className="min-w-0">
+              <h1 className="text-2xl leading-tight font-extrabold">
+                {shop.shop_name}
+              </h1>
+              <p className="text-sm text-white/85">
+                ARD {shop.ard_number} · {shop.place}
+              </p>
+            </div>
+          </div>
+          <div className="flex flex-col gap-2">
+            {/* white pill: the green/amber/red status stays readable on red */}
+            <span className="w-fit rounded-full bg-white">
+              <OpenStatusBadge status={status} />
+            </span>
+            <p className="text-sm text-white/90">
+              Timings: {timingsText(shop)}
+            </p>
+          </div>
         </div>
       </section>
 
-      {/* 2. Open status + today's timings */}
-      <section className="flex flex-col gap-2">
-        <OpenStatusBadge status={status} />
-        <p className="text-sm text-muted-foreground">
-          Timings: {timingsText(shop)}
-        </p>
-      </section>
+      {/* Quick links to the existing pages */}
+      <nav aria-label="Quick actions" className="grid grid-cols-3 gap-2">
+        <QuickAction href="/notifications" icon={BellIcon} tone="dark">
+          Notifications
+        </QuickAction>
+        <QuickAction href="/help" icon={LifeBuoyIcon} tone="light">
+          Complaints & help
+        </QuickAction>
+        <QuickAction href="/shops/select" icon={StoreIcon} tone="dark">
+          Change shop
+        </QuickAction>
+      </nav>
 
       {/* "Turn on notifications?" popup: only while they're off here */}
       <EnablePushPrompt />
@@ -94,124 +134,201 @@ async function Home() {
       {/* 3. Banners: swipe carousel, max 5 (Phase 8) */}
       {home.banners.length > 0 && <BannerCarousel banners={home.banners} />}
 
-      {/* 4 + 5. My card's stock (live) and the other cards */}
-      <section aria-labelledby="my-stock" className="flex flex-col gap-3">
-        <h2 id="my-stock" className="text-lg font-semibold">
-          Stock for your card{" "}
-          <span
-            className={cn(
-              "ml-1 rounded-full px-2 py-0.5 text-sm",
-              card.badgeClass,
-            )}
-          >
-            {card.code} · {card.colourEn}
-          </span>
-        </h2>
-        <LiveStock
-          shopId={shop.id}
-          myCard={cardType}
-          language={language}
-          items={stock.items}
-          initialCells={stock.cells}
-          initialNow={now.toISOString()}
-          initialReported={feedback.reportedStockIds}
-        />
-      </section>
-
-      {/* 6. Latest announcements */}
-      <section className="flex flex-col gap-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold">Announcements</h2>
-          <Link
-            href="/notifications"
-            className={buttonVariants({ variant: "ghost" })}
-          >
-            See all
-          </Link>
-        </div>
-        <AnnouncementList announcements={home.announcements} />
-      </section>
-
-      {/* 7. Holidays (and special working days) in the next 7 days */}
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Upcoming holidays</h2>
-        {home.holidays.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No holidays in the next 7 days.
-          </p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {home.holidays.map((h) => {
-              const working =
-                h.kind === "working" && h.opening_time && h.closing_time;
-              return (
-                <li
-                  key={h.id}
-                  className="flex flex-wrap items-center gap-x-2 text-sm"
-                >
-                  {working ? (
-                    <CalendarCheckIcon
-                      className="size-4 text-stock-available"
-                      aria-hidden
-                    />
-                  ) : (
-                    <CalendarOffIcon
-                      className="size-4 text-stock-out"
-                      aria-hidden
-                    />
-                  )}
-                  <span className="font-medium">{formatDateIST(h.date)}</span>
-                  {working && (
-                    <span className="text-stock-available">
-                      · Open (special working day){" "}
-                      {formatTime12h(h.opening_time!)} –{" "}
-                      {formatTime12h(h.closing_time!)}
-                    </span>
-                  )}
-                  {h.reason && (
-                    <span className="text-muted-foreground">· {h.reason}</span>
-                  )}
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </section>
-
-      {/* 8. Entitlements for my card */}
-      {home.entitlements.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-lg font-semibold">
-            What your {card.code} card gets
-          </h2>
-          <ul className="divide-y rounded-xl border bg-card">
-            {home.entitlements.map((e) => (
-              <li key={e.id} className="flex flex-col gap-0.5 p-3">
-                <span className="font-medium">
-                  {language === "ml" ? e.item?.name_ml : e.item?.name_en}
-                </span>
-                <span className="text-sm">
-                  {[e.quantity_text, e.price_text].filter(Boolean).join(" · ")}
-                </span>
-                {e.notes && (
-                  <span className="text-xs text-muted-foreground">
-                    {e.notes}
-                  </span>
+      {/* Wide screens: stock on the left, the rest on the right
+          (user's choice, 2026-12-12); phones: one column, same order. */}
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* 4 + 5. My card's stock (live) and the other cards */}
+          <section aria-labelledby="my-stock" className="flex flex-col gap-3">
+            <SectionTitle icon={PackageIcon} id="my-stock">
+              Stock for your card{" "}
+              <span
+                className={cn(
+                  "ml-1 rounded-full px-2 py-0.5 text-sm",
+                  card.badgeClass,
                 )}
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
+              >
+                {card.code} · {card.colourEn}
+              </span>
+            </SectionTitle>
+            <LiveStock
+              shopId={shop.id}
+              shopName={shop.shop_name}
+              myCard={cardType}
+              language={language}
+              items={stock.items}
+              initialCells={stock.cells}
+              initialNow={now.toISOString()}
+              initialReported={feedback.reportedStockIds}
+            />
+          </section>
+        </div>
+        <div className="flex min-w-0 flex-col gap-6">
+          {/* 6. Latest announcements */}
+          <section className="flex flex-col gap-3">
+            <SectionTitle
+              icon={MegaphoneIcon}
+              action={
+                <Link
+                  href="/notifications"
+                  className={cn(
+                    buttonVariants({ variant: "ghost" }),
+                    "text-primary",
+                  )}
+                >
+                  See all
+                  <ChevronRightIcon aria-hidden />
+                </Link>
+              }
+            >
+              Announcements
+            </SectionTitle>
+            <AnnouncementList announcements={home.announcements} />
+          </section>
 
-      {/* 9. Rate this shop */}
-      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-        <h2 className="text-lg font-semibold">Rate this shop</h2>
-        {/* key: a new shop gets a fresh form (useForm reads its
+          {/* 7. Holidays (and special working days) in the next 7 days */}
+          <section className="flex flex-col gap-3">
+            <SectionTitle icon={CalendarDaysIcon}>
+              Upcoming holidays
+            </SectionTitle>
+            {home.holidays.length === 0 ? (
+              <p className="rounded-2xl border border-dashed bg-card p-4 text-sm text-muted-foreground">
+                No holidays in the next 7 days.
+              </p>
+            ) : (
+              <ul className="flex flex-col gap-2 rounded-2xl border bg-card p-4 shadow-sm">
+                {home.holidays.map((h) => {
+                  const working =
+                    h.kind === "working" && h.opening_time && h.closing_time;
+                  return (
+                    <li
+                      key={h.id}
+                      className="flex flex-wrap items-center gap-x-2 text-sm"
+                    >
+                      {working ? (
+                        <CalendarCheckIcon
+                          className="size-4 text-stock-available"
+                          aria-hidden
+                        />
+                      ) : (
+                        <CalendarOffIcon
+                          className="size-4 text-stock-out"
+                          aria-hidden
+                        />
+                      )}
+                      <span className="font-medium">
+                        {formatDateIST(h.date)}
+                      </span>
+                      {working && (
+                        <span className="text-stock-available">
+                          · Open (special working day){" "}
+                          {formatTime12h(h.opening_time!)} –{" "}
+                          {formatTime12h(h.closing_time!)}
+                        </span>
+                      )}
+                      {h.reason && (
+                        <span className="text-muted-foreground">
+                          · {h.reason}
+                        </span>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            )}
+          </section>
+
+          {/* 8. Entitlements for my card */}
+          {home.entitlements.length > 0 && (
+            <section className="flex flex-col gap-3">
+              <SectionTitle icon={ReceiptTextIcon}>
+                What your {card.code} card gets
+              </SectionTitle>
+              <ul className="divide-y rounded-2xl border bg-card shadow-sm">
+                {home.entitlements.map((e) => (
+                  <li key={e.id} className="flex flex-col gap-0.5 p-3">
+                    <span className="font-medium">
+                      {language === "ml" ? e.item?.name_ml : e.item?.name_en}
+                    </span>
+                    <span className="text-sm">
+                      {[e.quantity_text, e.price_text]
+                        .filter(Boolean)
+                        .join(" · ")}
+                    </span>
+                    {e.notes && (
+                      <span className="text-xs text-muted-foreground">
+                        {e.notes}
+                      </span>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
+
+          {/* 9. Rate this shop */}
+          <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-sm">
+            <SectionTitle icon={StarIcon}>Rate this shop</SectionTitle>
+            {/* key: a new shop gets a fresh form (useForm reads its
             defaultValues only once, when the form first appears). */}
-        <ReviewForm key={shop.id} existing={feedback.review} />
-      </section>
+            <ReviewForm key={shop.id} existing={feedback.review} />
+          </section>
+        </div>
+      </div>
     </main>
+  );
+}
+
+/** Soft yellow curves in the hero's corner (decoration only). */
+function HeroWave() {
+  return (
+    <svg
+      viewBox="0 0 400 200"
+      preserveAspectRatio="none"
+      className="pointer-events-none absolute inset-0 size-full"
+      aria-hidden
+    >
+      <path
+        d="M180 200 C 260 150, 330 170, 400 90 V200 Z"
+        fill="#ffc928"
+        opacity="0.9"
+      />
+      <path
+        d="M120 200 C 230 130, 320 150, 400 60"
+        stroke="#ffc928"
+        strokeWidth="3"
+        fill="none"
+        opacity="0.5"
+      />
+    </svg>
+  );
+}
+
+/** One quick-link tile (red or yellow). */
+function QuickAction({
+  href,
+  icon: Icon,
+  tone,
+  children,
+}: {
+  href: string;
+  icon: LucideIcon;
+  tone: "dark" | "light";
+  children: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      className={cn(
+        "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-center text-xs font-semibold shadow-sm transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]",
+        tone === "dark"
+          ? "bg-primary text-primary-foreground"
+          : "bg-secondary text-secondary-foreground",
+      )}
+    >
+      <Icon className="size-5" aria-hidden />
+      {children}
+    </Link>
   );
 }
 
@@ -235,11 +352,17 @@ function ShopUnavailable() {
 
 function HomeSkeleton() {
   return (
-    <div className="flex flex-col gap-4 px-4 py-6">
-      <Skeleton className="h-14 w-72" />
-      <Skeleton className="h-8 w-56 rounded-full" />
-      <Skeleton className="h-72 w-full rounded-xl" />
-      <Skeleton className="h-32 w-full rounded-xl" />
+    <div className="flex flex-col gap-4 px-4 py-6 md:px-6">
+      <Skeleton className="h-48 w-full rounded-3xl" />
+      <div className="grid grid-cols-3 gap-2">
+        <Skeleton className="h-16 rounded-xl" />
+        <Skeleton className="h-16 rounded-xl" />
+        <Skeleton className="h-16 rounded-xl" />
+      </div>
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
+        <Skeleton className="h-72 w-full rounded-2xl" />
+        <Skeleton className="h-72 w-full rounded-2xl" />
+      </div>
     </div>
   );
 }

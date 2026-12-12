@@ -32,6 +32,7 @@ import {
   type ItemUnit,
 } from "@/lib/constants";
 import type { StockCell, StockItem } from "@/lib/data/stock";
+import { OFFLINE_SAVE_MESSAGE, isOffline } from "@/lib/offline/network";
 import { cn } from "@/lib/utils";
 import {
   parseQuantity,
@@ -356,6 +357,10 @@ export function VoiceAssistant({
         expectedDate: row.status === "expected" ? row.expectedDate : null,
       };
     });
+    if (isOffline()) {
+      toast.error(OFFLINE_SAVE_MESSAGE);
+      return;
+    }
     const spoken = toSpeakRows(rows);
     stopSpeaking();
     startSaving(async () => {

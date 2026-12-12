@@ -1,13 +1,20 @@
 import {
   AlertTriangleIcon,
+  BellIcon,
   CalendarOffIcon,
+  CameraIcon,
   FlagIcon,
+  IdCardIcon,
+  ImageIcon,
+  LifeBuoyIcon,
   MicIcon,
   PackageIcon,
   PencilLineIcon,
+  ReceiptTextIcon,
   StarIcon,
   StoreIcon,
   UsersIcon,
+  type LucideIcon,
 } from "lucide-react";
 import Link from "next/link";
 import { Suspense } from "react";
@@ -23,6 +30,7 @@ import {
   getUpcomingHolidays,
 } from "@/lib/data/stock";
 import { createClient } from "@/lib/supabase/server";
+import { cn } from "@/lib/utils";
 import { isStockStale, updatedAgo } from "@/lib/utils/freshness";
 import {
   describeOpenStatus,
@@ -36,11 +44,15 @@ export default function Page() {
     <Suspense
       fallback={
         <div className="flex flex-col gap-4 px-4 py-6 md:px-6">
-          <Skeleton className="h-8 w-64" />
-          <Skeleton className="h-24 w-full rounded-xl" />
+          <Skeleton className="h-44 w-full rounded-3xl" />
           <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
             {[1, 2, 3, 4].map((n) => (
-              <Skeleton key={n} className="h-24 rounded-xl" />
+              <Skeleton key={n} className="h-24 rounded-2xl" />
+            ))}
+          </div>
+          <div className="grid grid-cols-3 gap-3 md:grid-cols-5">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <Skeleton key={n} className="h-28 rounded-2xl" />
             ))}
           </div>
         </div>
@@ -99,17 +111,24 @@ async function Overview() {
   const nextHoliday = holidays.find((h) => h.kind === "holiday");
 
   return (
-    <main className="flex flex-col gap-6 px-4 py-6 md:px-6">
-      {/* Header: shop name on the left, shop photo on the right. */}
-      <section className="flex flex-col gap-4">
-        <div className="flex items-center justify-between gap-4">
-          <div className="flex min-w-0 flex-col gap-1">
-            <h1 className="text-2xl font-bold break-words">{shop.shop_name}</h1>
-            <p className="text-muted-foreground">
-              ARD {shop.ard_number} · {shop.place}
-            </p>
-          </div>
-          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-xl border bg-muted md:size-24">
+    <main className="flex flex-col gap-6 px-4 pb-6 md:px-6 md:pt-6">
+      {/* Red hero (reference design): on phones it continues the red top
+          bar edge to edge and ends in a yellow curve; on laptops it is a card. */}
+      <section className="relative -mx-4 overflow-hidden bg-linear-to-b from-[#c4002e] to-primary px-5 pt-5 pb-14 text-primary-foreground md:mx-0 md:rounded-3xl md:pb-12">
+        <svg
+          viewBox="0 0 400 60"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full"
+          aria-hidden
+        >
+          <path d="M0 30 C 120 0, 260 60, 400 18 V60 H0 Z" fill="#ffc928" />
+          <path
+            d="M0 44 C 130 20, 270 66, 400 34 V60 H0 Z"
+            className="fill-background"
+          />
+        </svg>
+        <div className="relative flex items-center gap-4">
+          <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/15 ring-2 ring-secondary md:size-24">
             {shop.photo_url ? (
               // eslint-disable-next-line @next/next/no-img-element -- public Storage URL
               <img
@@ -118,48 +137,39 @@ async function Overview() {
                 className="size-full object-cover"
               />
             ) : (
-              <StoreIcon className="size-8 text-muted-foreground" aria-hidden />
+              <StoreIcon className="size-8 text-secondary" aria-hidden />
             )}
           </div>
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="text-2xl leading-tight font-extrabold break-words">
+              {shop.shop_name}
+            </h1>
+            <p className="text-sm text-white/85">
+              ARD {shop.ard_number} · {shop.place}
+            </p>
+            {/* white pill: the green/amber/red status stays readable on red */}
+            <span className="mt-1 w-fit rounded-full bg-white">
+              <OpenStatusBadge status={status} size="sm" />
+            </span>
+          </div>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            href="/dashboard/stock"
-            className={buttonVariants({ size: "lg" })}
-          >
-            <PencilLineIcon aria-hidden />
-            Update stock
-          </Link>
-          <Link
-            href="/dashboard/voice"
-            className={buttonVariants({ size: "lg", variant: "outline" })}
-          >
-            <MicIcon aria-hidden />
-            Voice update
-          </Link>
+        <div className="relative mt-3 flex flex-col gap-1 text-sm text-white/90">
+          <p>Timings: {timingsText(shop)}</p>
+          {nextHoliday && (
+            <p className="flex items-center gap-2">
+              <CalendarOffIcon className="size-4" aria-hidden />
+              Next holiday: {formatDateIST(nextHoliday.date)}
+              {nextHoliday.reason ? ` (${nextHoliday.reason})` : ""}
+            </p>
+          )}
         </div>
-      </section>
-
-      {/* Open / closed right now (India time) */}
-      <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-        <OpenStatusBadge status={status} />
-        <p className="text-sm text-muted-foreground">
-          Timings: {timingsText(shop)}
-        </p>
-        {nextHoliday && (
-          <p className="flex items-center gap-2 text-sm">
-            <CalendarOffIcon className="size-4" aria-hidden />
-            Next holiday: {formatDateIST(nextHoliday.date)}
-            {nextHoliday.reason ? ` (${nextHoliday.reason})` : ""}
-          </p>
-        )}
       </section>
 
       {/* Stock freshness */}
       {stale ? (
         <section
           role="alert"
-          className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-300 bg-amber-50 p-4 text-amber-900"
+          className="flex flex-wrap items-center gap-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 text-amber-900"
         >
           <AlertTriangleIcon className="size-5 shrink-0" aria-hidden />
           <p className="flex-1">
@@ -182,9 +192,11 @@ async function Overview() {
         )
       )}
 
+      {/* The four numbers (same real counts as before) */}
       <section className="grid grid-cols-2 gap-3 md:grid-cols-4">
         <Stat
-          icon={<PackageIcon aria-hidden />}
+          icon={PackageIcon}
+          tone="dark"
           label="Out of stock"
           value={`${outCells} / ${totalCells}`}
           hint={
@@ -194,24 +206,46 @@ async function Overview() {
           }
         />
         <Stat
-          icon={<FlagIcon aria-hidden />}
+          icon={FlagIcon}
+          tone="light"
           label="Open reports"
           value={String(reports.count ?? 0)}
           hint="Wrong stock reported by customers"
         />
         <Stat
-          icon={<UsersIcon aria-hidden />}
+          icon={UsersIcon}
+          tone="dark"
           label="Followers"
           value={String(followers.data ?? 0)}
           hint="Customers who chose your shop"
         />
         <Stat
-          icon={<StarIcon aria-hidden />}
+          icon={StarIcon}
+          tone="light"
           label="Rating"
           value={averageRating === null ? "—" : averageRating.toFixed(1)}
           hint={`${ratingList.length} review${ratingList.length === 1 ? "" : "s"}`}
         />
       </section>
+
+      {/* Tiles: shortcuts to the dashboard's existing pages */}
+      <nav
+        aria-label="Shortcuts"
+        className="grid grid-cols-3 gap-3 md:grid-cols-5"
+      >
+        {TILES.map(({ href, label, icon: Icon }) => (
+          <Link
+            key={href}
+            href={href}
+            className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border bg-card p-3 text-center text-sm font-semibold shadow-sm transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
+          >
+            <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
+              <Icon className="size-6" aria-hidden />
+            </span>
+            {label}
+          </Link>
+        ))}
+      </nav>
 
       {/* Phase 8: the daily 7 PM reminder reaches the owner by push. */}
       <PushToggle audience="owner" />
@@ -219,25 +253,54 @@ async function Overview() {
   );
 }
 
+/**
+ * Shortcut tiles (reference design: "Scan Item / Update Stock / …"), each
+ * opening a page the dashboard ALREADY has — no new features.
+ */
+const TILES: { href: string; label: string; icon: LucideIcon }[] = [
+  { href: "/dashboard/stock", label: "Update stock", icon: PencilLineIcon },
+  { href: "/dashboard/voice", label: "Voice update", icon: MicIcon },
+  { href: "/dashboard/stock/scan", label: "Scan board", icon: CameraIcon },
+  { href: "/dashboard/card-stock", label: "Card-wise stock", icon: IdCardIcon },
+  { href: "/dashboard/card-info", label: "Card info", icon: ReceiptTextIcon },
+  { href: "/dashboard/holidays", label: "Holidays", icon: CalendarOffIcon },
+  { href: "/dashboard/notifications", label: "Notifications", icon: BellIcon },
+  { href: "/dashboard/banners", label: "Banners", icon: ImageIcon },
+  { href: "/dashboard/help", label: "Complaints & help", icon: LifeBuoyIcon },
+  { href: "/dashboard/profile", label: "Shop profile", icon: StoreIcon },
+];
+
+/** Number card with a round red or yellow icon on the left. */
 function Stat({
-  icon,
+  icon: Icon,
+  tone,
   label,
   value,
   hint,
 }: {
-  icon: React.ReactNode;
+  icon: LucideIcon;
+  tone: "dark" | "light";
   label: string;
   value: string;
   hint: string;
 }) {
   return (
-    <div className="flex flex-col gap-1 rounded-xl border bg-card p-4">
-      <span className="flex items-center gap-2 text-sm text-muted-foreground [&_svg]:size-4">
-        {icon}
-        {label}
+    <div className="flex items-start gap-3 rounded-2xl border bg-card p-4 shadow-sm">
+      <span
+        className={cn(
+          "flex size-11 shrink-0 items-center justify-center rounded-xl",
+          tone === "dark"
+            ? "bg-primary text-primary-foreground"
+            : "bg-secondary text-secondary-foreground",
+        )}
+      >
+        <Icon className="size-5" aria-hidden />
       </span>
-      <span className="text-2xl font-bold">{value}</span>
-      <span className="text-xs text-muted-foreground">{hint}</span>
+      <div className="flex min-w-0 flex-col gap-0.5">
+        <span className="text-sm text-muted-foreground">{label}</span>
+        <span className="text-2xl font-bold">{value}</span>
+        <span className="text-xs text-muted-foreground">{hint}</span>
+      </div>
     </div>
   );
 }

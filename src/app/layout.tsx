@@ -30,12 +30,18 @@ export const metadata: Metadata = {
   description:
     "Check whether your Kerala ration shop is open and which stock has arrived for your card type.",
   applicationName: "RationStock",
+  // Phase 9: installable app. The manifest itself is src/app/manifest.ts.
+  icons: {
+    icon: [{ url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }],
+    apple: "/icons/apple-touch-icon.png", // iPhone home-screen icon
+  },
+  appleWebApp: { title: "RationStock", statusBarStyle: "default" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#15803d",
+  themeColor: "#d50032",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -46,11 +52,13 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-full flex-col">
         {/*
-          Registers the service worker (public/sw.js) that receives push
-          notifications. Off in `next dev` (sw.js is made by `npm run build`),
-          unless NEXT_PUBLIC_ENABLE_SW_IN_DEV=true — then run
-          `npx serwist build serwist.config.mjs` once first.
-          Page caching (cacheOnNavigation / reloadOnOnline) waits for Phase 9.
+          Registers the service worker (public/sw.js): push notifications
+          (Phase 8) + offline page (Phase 9). Off in `next dev` (sw.js is
+          made by `npm run build`), unless NEXT_PUBLIC_ENABLE_SW_IN_DEV=true —
+          then run `npx serwist build serwist.config.mjs` once first.
+          cacheOnNavigation stays OFF: pages are never served from cache.
+          reloadOnOnline stays OFF: coming back online must not reload a
+          page and wipe what someone was typing (the OfflineBand just hides).
         */}
         <SerwistProvider
           swUrl="/sw.js"

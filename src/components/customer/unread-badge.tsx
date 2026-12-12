@@ -1,14 +1,14 @@
 "use client";
 
 import { usePathname, useRouter } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import type { CardType } from "@/lib/constants";
 import { badgeText, countUnread } from "@/lib/notifications/unread";
 import { createClient } from "@/lib/supabase/client";
 
 /**
- * The red number on the customer's Notifications tab (decision):
+ * The unread number on the customer's Notifications tab (decision):
  *  - first number: from the server (no flicker);
  *  - LIVE: Supabase Realtime tells us when the shop posts a new
  *    announcement → we count again (the count query also applies the
@@ -95,12 +95,49 @@ export function UnreadBadge({
     };
   }, [shopId, cardType, router]);
 
+  // Share the number with the sidebar copy (UnreadBadgeMirror).
+  useEffect(() => {
+    publish(count);
+    return () => publish(0);
+  }, [count]);
+
+  return <BadgeView count={count} />;
+}
+
+// ── The same number in a second place ────────────────────────────────────
+// Wide screens show the menu in the red sidebar, phones in the bottom bar.
+// Only ONE UnreadBadge does the work (database + Realtime); the sidebar
+// shows a mirror of its number, so nothing is counted or marked twice.
+let sharedCount = 0;
+const listeners = new Set<() => void>();
+
+function publish(count: number) {
+  sharedCount = count;
+  listeners.forEach((listener) => listener());
+}
+
+function subscribe(listener: () => void) {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function UnreadBadgeMirror() {
+  const count = useSyncExternalStore(
+    subscribe,
+    () => sharedCount,
+    () => 0,
+  );
+  return <BadgeView count={count} />;
+}
+
+/** Yellow bubble with maroon number: readable on the red sidebar and on white. */
+function BadgeView({ count }: { count: number }) {
   if (count <= 0) return null;
   return (
     <>
       <span
         aria-hidden
-        className="absolute -top-1.5 -right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-red-600 px-1 text-[11px] leading-none font-bold text-white ring-2 ring-background"
+        className="absolute -top-1.5 -right-2.5 flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1 text-[11px] leading-none font-bold text-secondary-foreground ring-2 ring-primary"
       >
         {badgeText(count)}
       </span>

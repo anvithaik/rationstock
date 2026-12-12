@@ -168,7 +168,7 @@ function SideLinks({
 export function DashboardSidebar() {
   return (
     <aside className="hidden w-60 shrink-0 border-r md:block">
-      <div className="sticky top-14">
+      <div className="sticky top-18">
         <SideLinks items={NAV_ITEMS} />
       </div>
     </aside>
@@ -179,12 +179,12 @@ export function DashboardSidebar() {
 export function DashboardBottomNav() {
   const [moreOpen, setMoreOpen] = useState(false);
   const tab =
-    "flex min-h-14 flex-1 flex-col items-center justify-center gap-0.5 text-xs font-medium outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+    "relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
   return (
     <nav
       aria-label="Shop dashboard"
-      className="fixed inset-x-0 bottom-0 z-20 border-t bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(61_16_24/0.06)] backdrop-blur md:hidden"
     >
       <WithPathname>
         {(pathname) => (
@@ -201,7 +201,7 @@ export function DashboardBottomNav() {
                     active ? "text-primary" : "text-muted-foreground",
                   )}
                 >
-                  <Icon className="size-6" aria-hidden />
+                  <TabIcon icon={Icon} active={active} />
                   {short}
                 </Link>
               );
@@ -210,12 +210,12 @@ export function DashboardBottomNav() {
               <SheetTrigger
                 className={cn(
                   tab,
-                  MORE_ITEMS.some((item) => isActive(pathname, item.href))
+                  moreActive(pathname)
                     ? "text-primary"
                     : "text-muted-foreground",
                 )}
               >
-                <MenuIcon className="size-6" aria-hidden />
+                <TabIcon icon={MenuIcon} active={moreActive(pathname)} />
                 More
               </SheetTrigger>
               <SheetContent side="bottom">
@@ -232,5 +232,37 @@ export function DashboardBottomNav() {
         )}
       </WithPathname>
     </nav>
+  );
+}
+
+function moreActive(pathname: string | null): boolean {
+  return MORE_ITEMS.some((item) => isActive(pathname, item.href));
+}
+
+/** Bottom-bar icon: the current tab gets a red line on top and a soft pill. */
+function TabIcon({
+  icon: Icon,
+  active,
+}: {
+  icon: LucideIcon;
+  active: boolean;
+}) {
+  return (
+    <>
+      {active && (
+        <span
+          className="absolute inset-x-4 top-0 h-1 rounded-b-full bg-primary"
+          aria-hidden
+        />
+      )}
+      <span
+        className={cn(
+          "flex h-8 w-12 items-center justify-center rounded-full",
+          active && "bg-primary/10",
+        )}
+      >
+        <Icon className="size-6" aria-hidden />
+      </span>
+    </>
   );
 }

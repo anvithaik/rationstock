@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Suspense } from "react";
 
+import { BrandMark } from "@/components/shared/brand-logo";
 import { GoogleSignInButton } from "@/components/shared/google-sign-in-button";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { APP_NAME, APP_TAGLINE, APP_TAGLINE_ML } from "@/lib/constants";
@@ -20,6 +21,7 @@ export default function LoginPage({ searchParams }: PageProps<"/login">) {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-12">
       <div className="flex flex-col gap-2 text-center">
+        <BrandMark className="mx-auto size-20" />
         <h1 className="text-3xl font-bold text-primary">{APP_NAME}</h1>
         <p className="text-lg">{APP_TAGLINE}</p>
         <p lang="ml" className="text-muted-foreground">
