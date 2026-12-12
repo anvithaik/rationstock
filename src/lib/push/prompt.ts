@@ -1,9 +1,10 @@
 /**
  * Rules for helping people turn notifications on (decision, 2026-12-12):
  *
- *  1. Home page card: "Get stock alerts on this phone? [Turn on] [Later]".
- *     Shown only when notifications are OFF on this device. "Later" hides
- *     it on this device for PUSH_CARD_SNOOZE_DAYS days.
+ *  1. A popup when the app opens (Home): "Get stock alerts on this phone?
+ *     [Turn on] [Later]". Shown only when notifications are OFF on this
+ *     device. "Later" (or closing it) hides it on this device for
+ *     PUSH_CARD_SNOOZE_DAYS days.
  *  2. Auto ON: if this browser ALREADY allowed notifications (e.g. after a
  *     logout + login), subscribe again by itself, without asking.
  *     Never for someone who turned the switch OFF themselves on this device:
