@@ -464,3 +464,92 @@ describe("resolveDay", () => {
     expect(resolveDay("nonsense", "2026-12-10")).toBeNull();
   });
 });
+
+// ------------------------------------- real voice logs (2026-12-12 fixes)
+// Sentences exactly as Chrome's ml-IN speech wrote them in voice_logs.
+
+describe("parseRules: words glued by speech", () => {
+  it("36. അരക്കിലോ = അര കിലോ (0.5 kg), and other glued amounts", () => {
+    expect(short("പഞ്ചസാര അരക്കിലോ ബാക്കി")).toEqual([
+      "AAY sugar 0.5 kg available",
+    ]);
+    expect(short("ആട്ട ഒന്നരക്കിലോ")).toEqual(["AAY atta 1.5 kg available"]);
+    expect(short("ഗോതമ്പ് കാൽക്കിലോ")).toEqual(["AAY wheat 0.25 kg available"]);
+    expect(short("അരി നൂറുകിലോ")).toEqual(["AAY rice 100 kg available"]);
+    expect(short("മണ്ണെണ്ണ അരലിറ്റർ")).toEqual([
+      "AAY kerosene 0.5 litre available",
+    ]);
+  });
+
+  it("37. അരിനൂറ് = അരി നൂറ് (item + number glued)", () => {
+    expect(short("അരിനൂറ്")).toEqual(["AAY rice 100 kg available"]);
+    expect(short("അരിനൂറുകിലോ വന്നു")).toEqual(["AAY rice 100 kg available"]);
+  });
+
+  it("38. ordinary long words are not split", () => {
+    expect(short("പുഴുക്കലരി 20 കിലോ")).toEqual(["AAY matta 20 kg available"]);
+    expect(short("അരിയും 20 കിലോ")).toEqual(["AAY rice 20 kg available"]);
+  });
+});
+
+describe("parseRules: each number stays in its own clause", () => {
+  it("39. number first, then item first (wheat got sugar's 20 before)", () => {
+    expect(
+      withMode(
+        "Phh 100 കിലോ അരി വന്നു പഞ്ചസാര 20 കിലോ വന്നു ഗോതമ്പ് 200 കിലോ വന്നു പച്ചരി തീർന്നു",
+      ),
+    ).toEqual([
+      "PHH rice 100 kg available add",
+      "PHH sugar 20 kg available add",
+      "PHH wheat 200 kg available add",
+      "PHH raw 0 kg out_of_stock set",
+    ]);
+  });
+
+  it("40. a number after a verb goes to the next item", () => {
+    expect(withMode("അരി വന്നു 20 കിലോ പഞ്ചസാര വന്നു")).toEqual([
+      "AAY rice - kg available set",
+      "AAY sugar 20 kg available add",
+    ]);
+  });
+
+  it("41. item first everywhere still works", () => {
+    expect(
+      withMode("NPS പച്ചരി തീർന്നു പുഴുക്കലരി 200 കിലോ വന്നു ഗോതമ്പ് 20 കിലോ വന്നു"),
+    ).toEqual([
+      "NPS raw 0 kg out_of_stock set",
+      "NPS matta 200 kg available add",
+      "NPS wheat 20 kg available add",
+    ]);
+  });
+});
+
+describe("parseRules: card names in Malayalam letters", () => {
+  it("42. പി എച്ച് എച്ച് / ബി പി എൽ = PHH", () => {
+    expect(short("പി എച്ച് എച്ച് അരി 100 കിലോ")).toEqual([
+      "PHH rice 100 kg available",
+    ]);
+    expect(short("ബി പി എൽ ഗോതമ്പ് 50 കിലോ")).toEqual([
+      "PHH wheat 50 kg available",
+    ]);
+    // Exactly as speech wrote it in a real log.
+    expect(short("പി എച്ച് h100 കിലോ അരി വന്നു")).toEqual([
+      "PHH rice 100 kg available",
+    ]);
+  });
+});
+
+describe("parseRules: APL", () => {
+  it("43. APL = NPS (blue), as the user decided", () => {
+    // Exactly as speech wrote it in a real log (it went to AAY before).
+    expect(
+      short("APL  പച്ചരി തീർന്നു പുഴുക്കലരി 200 കിലോ വന്നു ഗോതമ്പ് 20 കിലോ വന്നു"),
+    ).toEqual([
+      "NPS raw 0 kg out_of_stock",
+      "NPS matta 200 kg available",
+      "NPS wheat 20 kg available",
+    ]);
+    expect(short("എ പി എൽ അരി 50 കിലോ")).toEqual(["NPS rice 50 kg available"]);
+    expect(short("a p l sugar 10 kg")).toEqual(["NPS sugar 10 kg available"]);
+  });
+});

@@ -96,9 +96,29 @@ const CARD_WORDS: Record<CardType, string[]> = {
     "പിങ്ക്",
     "പിങ്ക",
     "പിഎച്ച്എച്ച്",
+    "പി എച്ച് എച്ച്",
+    // Heard in a real voice log: "പി എച്ച് h" (speech mixed the scripts).
+    "പി എച്ച് h",
+    "പി എച്ച്",
     "ബിപിഎൽ",
+    "ബി പി എൽ",
   ],
-  NPS: ["nps", "n p s", "blue", "neela", "നീല", "എൻപിഎസ്", "എൻ പി എസ്"],
+  NPS: [
+    "nps",
+    "n p s",
+    "blue",
+    "neela",
+    "നീല",
+    "എൻപിഎസ്",
+    "എൻ പി എസ്",
+    "എൻ പി എസ",
+    // "APL" covers both NPS and NPNS; the user chose NPS (blue, APL
+    // subsidy) on 2026-12-12. The white card is "white" / "വെള്ള" / NPNS.
+    "apl",
+    "a p l",
+    "എപിഎൽ",
+    "എ പി എൽ",
+  ],
   NPNS: [
     "npns",
     "n p n s",
@@ -466,6 +486,51 @@ export function normalize(text: string): string {
   return t.replace(/\s+/g, " ").trim();
 }
 
+// ------------------------------------------------- words glued by speech
+
+/** "300", "2.5", "അര", "നൂറു": one number on its own. */
+function isNumberToken(token: string): boolean {
+  return /^\d+(\.\d+)?$/.test(token) || ML_NUMBERS.has(numberKey(token));
+}
+
+/** Malayalam unit words that speech may glue to a number: കിലോ, ലിറ്റ(ർ)… */
+const ML_UNIT_STARTS = Object.values(UNIT_WORDS)
+  .flat()
+  .filter((w) => MALAYALAM.test(w) && !w.includes(" "));
+
+/**
+ * ml-IN speech often writes two spoken words as one, the way Malayalam is
+ * written:
+ *   "അര കിലോ"  -> "അരക്കിലോ"  (the ക doubles when words join)
+ *   "നൂറ് കിലോ" -> "നൂറുകിലോ"
+ *   "അരി നൂറ്"  -> "അരിനൂറ്"
+ * Split them back, but ONLY when the pieces are a number + unit, or an item
+ * + number; any other long word is left alone.
+ */
+function splitGlued(token: string, itemWords: string[]): string[] {
+  if (!MALAYALAM.test(token)) return [token];
+
+  // item + number: "അരിനൂറ്" -> "അരി" "നൂറ്" (and "അരിനൂറുകിലോ" -> 3 words)
+  for (const word of itemWords) {
+    if (token.length > word.length && token.startsWith(word)) {
+      const rest = splitGlued(token.slice(word.length), []);
+      if (isNumberToken(rest[0] ?? "")) return [word, ...rest];
+    }
+  }
+
+  // number + unit: "അരക്കിലോ" -> "അര" "കിലോ", "നൂറുകിലോ" -> "നൂറു" "കിലോ"
+  for (const unit of ML_UNIT_STARTS) {
+    const at = token.indexOf(unit, 1);
+    if (at < 0) continue;
+    let number = token.slice(0, at);
+    // The joining double letter: "അരക്" + "കിലോ" -> "അര".
+    const joiner = `${unit[0]}്`;
+    if (number.endsWith(joiner)) number = number.slice(0, -joiner.length);
+    if (isNumberToken(number)) return [number, token.slice(at)];
+  }
+  return [token];
+}
+
 // -------------------------------------------------------------- matching
 
 function buildPhrases(items: VoiceItem[]): Phrase[] {
@@ -729,7 +794,16 @@ export function parseRules(
     today: string;
   },
 ): ParseResult {
-  const tokens = normalize(text).split(" ").filter(Boolean);
+  // One-word Malayalam item names (അരി, പഞ്ചസാര), longest first, so
+  // "പച്ചരിനൂറ്" splits as പച്ചരി + നൂറ്.
+  const itemWords = options.items
+    .flatMap((i) => i.keywords.map(normalize))
+    .filter((w) => MALAYALAM.test(w) && !w.includes(" "))
+    .sort((a, b) => b.length - a.length);
+  const tokens = normalize(text)
+    .split(" ")
+    .filter(Boolean)
+    .flatMap((t) => splitGlued(t, itemWords));
   if (tokens.length === 0) return { updates: [], unparsed: [], confidence: 0 };
 
   const marks = findMarks(tokens, buildPhrases(options.items));
@@ -755,24 +829,34 @@ export function parseRules(
     }
   }
 
-  // "500 kilo rice 200 kilo wheat": when the FIRST item has a number before
-  // it, numbers belong to the item AFTER them. Otherwise ("rice 500 kilo"),
-  // to the item before them. Status/day words always follow their item.
+  // Which item does a number belong to?
+  //  - A verb (വന്നു, തീർന്നു, കൊടുത്തു…) ENDS a clause: numbers before it
+  //    stay with their item, numbers after it go to the next item.
+  //      "100 കിലോ അരി വന്നു പഞ്ചസാര 20 കിലോ വന്നു" -> sugar 20 (not wheat)
+  //      "അരി വന്നു 20 കിലോ പഞ്ചസാര വന്നു"         -> sugar 20
+  //  - No verb: when the FIRST item has a number before it ("500 kilo rice
+  //    200 kilo wheat"), numbers belong to the item AFTER them; otherwise
+  //    ("rice 500 kilo"), to the item before them.
+  // Status/day words always follow their item.
+  const isAmount = (m: Mark) => m.kind === "number" || m.kind === "unit";
+  const endsClause = (m: Mark) =>
+    m.kind === "mode" || m.kind === "status" || m.kind === "negation";
   const numberFirst =
     segments[0]?.leading.some((m) => m.kind === "number") ?? false;
-  if (numberFirst) {
-    for (let s = 0; s < segments.length; s++) {
-      const seg = segments[s];
-      const next = segments[s + 1];
-      if (!seg) continue;
-      const moving = seg.trailing.filter(
-        (m) => m.kind === "number" || m.kind === "unit",
-      );
-      if (next && next.card === seg.card) {
-        next.leading.push(...moving);
-        seg.trailing = seg.trailing.filter((m) => !moving.includes(m));
-      }
-    }
+  for (let s = 0; s < segments.length; s++) {
+    const seg = segments[s];
+    const next = segments[s + 1];
+    if (!seg || !next || next.card !== seg.card) continue;
+    const verbAt = seg.trailing.findIndex(endsClause);
+    const moving =
+      verbAt >= 0
+        ? seg.trailing.slice(verbAt + 1).filter(isAmount)
+        : numberFirst
+          ? seg.trailing.filter(isAmount)
+          : [];
+    if (moving.length === 0) continue;
+    next.leading.push(...moving);
+    seg.trailing = seg.trailing.filter((m) => !moving.includes(m));
   }
 
   // 2. Each segment -> an update (or nothing if it says nothing).
@@ -791,7 +875,8 @@ export function parseRules(
     if (!item) continue;
     seg.item.used = true;
 
-    const quantityMarks = numberFirst
+    // A number said BEFORE the item wins ("500 kilo rice"); else the one after.
+    const quantityMarks = seg.leading.some((m) => m.kind === "number")
       ? seg.leading
       : [...seg.trailing, ...seg.leading];
     const numberMark = quantityMarks.find(

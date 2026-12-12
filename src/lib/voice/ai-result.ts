@@ -58,6 +58,14 @@ const EXAMPLES = [
     "NPS <rice> quantity 1.5 kg, mode set, available; NPS <sugar> quantity null, mode set, low",
   ],
   ["അരി വന്നില്ല", "no update (it says what did NOT happen; nothing to change)"],
+  [
+    "പഞ്ചസാര അരക്കിലോ ബാക്കി",
+    "(default card) <sugar> quantity 0.5 kg, mode set, available",
+  ],
+  [
+    "100 കിലോ അരി വന്നു പഞ്ചസാര 20 കിലോ വന്നു ഗോതമ്പ് 200 കിലോ വന്നു",
+    "(default card) <rice> 100 kg add; <sugar> 20 kg add; <wheat> 200 kg add (each number goes with the item in ITS OWN clause)",
+  ],
 ];
 
 /**
@@ -79,7 +87,7 @@ export function buildSystemPrompt(
     .join("\n");
   return [
     "You read a Kerala ration shop owner's spoken stock update (English, Malayalam or mixed) and return stock updates as JSON.",
-    "Card types: AAY (Antyodaya, yellow card, മഞ്ഞ), PHH (BPL, pink card, പിങ്ക്), NPS (blue card, നീല), NPNS (white card, വെള്ള).",
+    "Card types: AAY (Antyodaya, yellow card, മഞ്ഞ), PHH (BPL, pink card, പിങ്ക്), NPS (APL / എ പി എൽ, blue card, നീല), NPNS (white card, വെള്ള). APL always means NPS.",
     `A card type applies to the items after it until another card type is said. If no card type is said, use ${defaultCard}.`,
     "Valid items (use ONLY these ids; never invent ids):",
     itemLines,
@@ -91,6 +99,8 @@ export function buildSystemPrompt(
     "For expected stock, expected_date is the date said, in YYYY-MM-DD: tomorrow / നാളെ, മറ്റന്നാൾ (+2 days), a weekday name (തിങ്കൾ, ചൊവ്വ, ബുധൻ, വ്യാഴം, വെള്ളി, ശനി, ഞായർ = Monday ... Sunday: the NEXT such day after today), അടുത്ത ആഴ്ച = +7 days, or a day of the month (15-ാം തീയതി = the next 15th). null if no day is said.",
     "quantity is a NUMBER, or null if not said. Do not guess. Malayalam number words: ഒന്ന് 1, രണ്ട് 2, മൂന്ന് 3, നാല് 4, അഞ്ച് 5, ആറ് 6, ഏഴ് 7, എട്ട് 8, ഒമ്പത് 9, പത്ത് 10, ഇരുപത് 20, മുപ്പത് 30, നാൽപത് 40, അമ്പത് 50, നൂറ് 100, ഇരുനൂറ് 200, മുന്നൂറ് 300, നാനൂറ് 400, അഞ്ഞൂറ് 500, ആയിരം 1000; joined forms add up (മുന്നൂറ്റി അമ്പത് = 350, ആയിരത്തി ഇരുനൂറ് = 1200); അര = 0.5, ഒന്നര = 1.5, രണ്ടര = 2.5, കാൽ = 0.25.",
     "mode says what the quantity means: 'set' = the stock IS this much now (ഉണ്ട്, ബാക്കി, or no verb); 'add' = this much MORE ARRIVED (വന്നു, വന്നിട്ടുണ്ട്, എത്തി, കിട്ടി, കൂടി, arrived, received); 'subtract' = this much was GIVEN OUT / SOLD (കൊടുത്തു, വിറ്റു, വിതരണം ചെയ്തു, sold, given). For add/subtract, quantity is the CHANGE, never the new total: the app does the math.",
+    "The text comes from speech-to-text, which often JOINS spoken words: അരക്കിലോ = അര കിലോ (0.5 kg), ഒന്നരക്കിലോ = 1.5 kg, കാൽക്കിലോ = 0.25 kg, നൂറുകിലോ = 100 kg, അരിനൂറ് = അരി നൂറ് (rice 100). Card names may be spelled in Malayalam letters: എ എ വൈ = AAY, പി എച്ച് എച്ച് / ബി പി എൽ = PHH, എൻ പി എസ് = NPS, എൻ പി എൻ എസ് = NPNS.",
+    "A verb (വന്നു, തീർന്നു, കൊടുത്തു, ബാക്കി...) ends a clause: a number belongs to the item in the same clause, never to an item in another clause.",
     "എല്ലാ കാർഡിനും / all cards = one update for EACH of the 4 card types.",
     "വരും / എത്തും (will come) = expected. വന്നു / എത്തി (came) = add, never expected. വന്നില്ല / എത്തിയില്ല (did not come) = no update.",
     "Examples (sentence => what to return):",

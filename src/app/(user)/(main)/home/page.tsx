@@ -5,6 +5,7 @@ import { Suspense } from "react";
 
 import { BannerCarousel } from "@/components/customer/banner-carousel";
 import { AnnouncementList } from "@/components/customer/announcement-list";
+import { EnablePushCard } from "@/components/customer/enable-push-card";
 import { LiveStock } from "@/components/customer/live-stock";
 import { ReviewForm } from "@/components/customer/review-form";
 import { OpenStatusBadge } from "@/components/shared/open-status-badge";
@@ -86,6 +87,9 @@ async function Home() {
           Timings: {timingsText(shop)}
         </p>
       </section>
+
+      {/* "Turn on notifications?" card: only while they're off here */}
+      <EnablePushCard />
 
       {/* 3. Banners: swipe carousel, max 5 (Phase 8) */}
       {home.banners.length > 0 && <BannerCarousel banners={home.banners} />}

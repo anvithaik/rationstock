@@ -9,6 +9,25 @@ import {
   getCurrentSubscription,
   getRegistration,
 } from "@/lib/push/client";
+import { hasOptedOut, setOptedOut, shouldAutoEnable } from "@/lib/push/prompt";
+
+/**
+ * One auto-subscribe at a time, even if two components use this hook on the
+ * same page. Cleared when done, so after a logout + login (no full page
+ * reload) the next person is subscribed again.
+ */
+let autoEnabling: Promise<void> | null = null;
+
+function autoEnable(): Promise<void> {
+  autoEnabling ??= enablePush()
+    .catch(() => {
+      // Silent: the switch simply stays OFF and the person can try it.
+    })
+    .finally(() => {
+      autoEnabling = null;
+    });
+  return autoEnabling;
+}
 
 /**
  * The state of push notifications ON THIS DEVICE.
@@ -33,7 +52,19 @@ export function usePushSubscription() {
     if (support !== "ok") return setState(support);
     if (Notification.permission === "denied") return setState("denied");
     if (!(await getRegistration())) return setState("no-worker");
-    const sub = await getCurrentSubscription();
+    let sub = await getCurrentSubscription();
+    // Already allowed on this device (e.g. logged out and in again): turn it
+    // back on by itself, unless the person switched it off on purpose.
+    if (
+      shouldAutoEnable({
+        permission: Notification.permission,
+        subscribed: sub !== null,
+        optedOut: hasOptedOut(),
+      })
+    ) {
+      await autoEnable();
+      sub = await getCurrentSubscription();
+    }
     setState(sub && Notification.permission === "granted" ? "on" : "off");
   }, []);
 
@@ -65,7 +96,16 @@ export function usePushSubscription() {
     state,
     busy,
     /** Returns an error message, or null on success. */
-    enable: () => run(enablePush),
-    disable: () => run(disablePush),
+    enable: () =>
+      run(async () => {
+        await enablePush();
+        setOptedOut(false);
+      }),
+    /** The person's own choice: remembered, so auto ON won't undo it. */
+    disable: () =>
+      run(async () => {
+        await disablePush();
+        setOptedOut(true);
+      }),
   };
 }
