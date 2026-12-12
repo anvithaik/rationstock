@@ -1,8 +1,35 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+
+import type { ActionResult } from "@/lib/action-result";
 import { requireMyApprovedShop } from "@/lib/data/shops";
 import { writeStockRows, type StockSaveResult } from "@/lib/data/stock-write";
-import type { StockRowInput } from "@/lib/validations/stock";
+import { createClient } from "@/lib/supabase/server";
+import { specialNoteSchema, type StockRowInput } from "@/lib/validations/stock";
+
+/**
+ * What the "Special distribution" item is this month ("Onam kit"), shown to
+ * customers next to the item. Empty = no note.
+ */
+export async function saveSpecialNote(note: string): Promise<ActionResult> {
+  const parsed = specialNoteSchema.safeParse(note);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Please check the text.",
+    };
+  }
+  const shop = await requireMyApprovedShop();
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("shops")
+    .update({ special_distribution_note: parsed.data || null })
+    .eq("id", shop.id);
+  if (error) return { ok: false, message: "Couldn't save. Please try again." };
+  revalidatePath("/dashboard/stock");
+  return { ok: true };
+}
 
 /**
  * "Save all" on /dashboard/stock — ONE batch for the whole grid.

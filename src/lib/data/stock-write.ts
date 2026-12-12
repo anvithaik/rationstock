@@ -16,9 +16,9 @@ import {
 } from "@/lib/validations/stock";
 
 /**
- * Writes stock rows for ONE shop — used by the manual grid ("manual") and
- * the voice assistant ("voice"). The caller has already checked that the
- * logged-in user owns `shopId`. The database does the rest:
+ * Writes stock rows for ONE shop — used by the manual grid ("manual"), the
+ * voice assistant ("voice") and the board photo scan ("photo"). The caller
+ * has already checked that the logged-in user owns `shopId`. The database does the rest:
  *   - RLS: only the owner of an APPROVED shop may write its stock;
  *   - stock_before_write trigger: sets updated_at / updated_by, clears the
  *     expected date unless status = expected;
@@ -39,7 +39,7 @@ export type StockSaveResult = ActionResult<{ arrivals: ArrivalGroup[] }>;
 export async function writeStockRows(
   shopId: string,
   rows: StockRowInput[],
-  source: "manual" | "voice",
+  source: "manual" | "voice" | "photo",
 ): Promise<StockSaveResult> {
   const parsed = stockSaveSchema.safeParse({ rows });
   if (!parsed.success) {

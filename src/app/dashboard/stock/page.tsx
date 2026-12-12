@@ -1,11 +1,20 @@
+import { CameraIcon } from "lucide-react";
+import Link from "next/link";
 import { Suspense } from "react";
 
 import { NotifyArrivalsProvider } from "@/components/dashboard/notify-arrivals";
+import { SpecialNoteForm } from "@/components/dashboard/special-note-form";
 import { PageFrame } from "@/components/shared/page-frame";
 import { StockGrid } from "@/components/stock/stock-grid";
+import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMyApprovedShop } from "@/lib/data/shops";
-import { currentTime, getShopStock, todayIST } from "@/lib/data/stock";
+import {
+  currentTime,
+  getShopStock,
+  getSpecialNote,
+  todayIST,
+} from "@/lib/data/stock";
 import { updatedAgo } from "@/lib/utils/freshness";
 
 export default function Page() {
@@ -13,6 +22,15 @@ export default function Page() {
     <PageFrame
       title="Stock update"
       description="Set today's stock for each card type, then press Save all."
+      actions={
+        <Link
+          href="/dashboard/stock/scan"
+          className={buttonVariants({ variant: "outline" })}
+        >
+          <CameraIcon aria-hidden />
+          Scan board photo
+        </Link>
+      }
     >
       <Suspense
         fallback={
@@ -31,7 +49,10 @@ export default function Page() {
 
 async function StockEditor() {
   const shop = await requireMyApprovedShop();
-  const { items, cells } = await getShopStock(shop.id);
+  const [{ items, cells }, special] = await Promise.all([
+    getShopStock(shop.id),
+    getSpecialNote(shop.id),
+  ]);
   const lastUpdate = cells
     .map((cell) => cell.updated_at)
     .sort()
@@ -44,6 +65,9 @@ async function StockEditor() {
           ? `Last saved: ${updatedAgo(lastUpdate, currentTime()).replace("Updated ", "")}`
           : "Not saved yet."}
       </p>
+      {special.hasSpecialItem && (
+        <SpecialNoteForm key={special.note} initialNote={special.note} />
+      )}
       {/* key: a fresh grid after every save (router.refresh brings new rows).
           The provider stays outside it, so "Notify customers?" survives. */}
       <NotifyArrivalsProvider shopName={shop.shop_name}>

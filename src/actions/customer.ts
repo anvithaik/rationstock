@@ -16,6 +16,11 @@ import {
   type ReviewInput,
   type StockReportInput,
 } from "@/lib/validations/customer";
+import {
+  COMPLAINTS_PER_DAY,
+  complaintSchema,
+  type ComplaintInput,
+} from "@/lib/validations/help";
 
 /**
  * Customer actions (Phase 6). Each one checks who is logged in on the server;
@@ -163,5 +168,41 @@ export async function updateFullName(name: string): Promise<ActionResult> {
     .update({ full_name: parsed.data })
     .eq("id", user.id);
   if (error) return { ok: false, message: "Could not save. Please try again." };
+  return { ok: true };
+}
+
+/**
+ * The app's complaint book: a complaint about MY selected shop. The owner
+ * and the Super Admin can read it; nobody can change it. At most
+ * COMPLAINTS_PER_DAY a day (checked here for a clear message, and again by
+ * a DB trigger).
+ */
+export async function sendComplaint(
+  input: ComplaintInput,
+): Promise<ActionResult> {
+  const parsed = complaintSchema.safeParse(input);
+  if (!parsed.success) {
+    return {
+      ok: false,
+      message: parsed.error.issues[0]?.message ?? "Please check the form.",
+    };
+  }
+  const user = await requireRole(["user"]);
+  const shopId = await mySelectedShop(user.id);
+  if (!shopId) return { ok: false, message: "Choose your ration shop first." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("shop_complaints").insert({
+    shop_id: shopId,
+    user_id: user.id,
+    message: parsed.data.message,
+  });
+  if (error?.hint === "complaint_limit") {
+    return {
+      ok: false,
+      message: `You can send at most ${COMPLAINTS_PER_DAY} complaints a day. Please try tomorrow, or call 1967.`,
+    };
+  }
+  if (error) return { ok: false, message: "Could not send. Please try again." };
   return { ok: true };
 }

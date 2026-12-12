@@ -100,3 +100,19 @@ export function weekdayOf(date: string): number {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1)).getUTCDay();
 }
+
+/** "Special distribution" note: what it is this month ("Onam kit"). */
+export const SPECIAL_NOTE_MAX = 60;
+export const specialNoteSchema = z
+  .string()
+  .trim()
+  .max(
+    SPECIAL_NOTE_MAX,
+    `Keep it short: at most ${SPECIAL_NOTE_MAX} characters.`,
+  );
+
+/** "Special distribution" + this month's note -> "Special distribution · Onam kit". */
+export function withSpecialNote(name: string, note: string | null): string {
+  const text = note?.trim();
+  return text ? `${name} · ${text}` : name;
+}

@@ -9,14 +9,28 @@ import {
   type VoiceItem,
 } from "@/lib/voice/parse-rules";
 
-/** The 7 seeded items with their seed keywords (supabase/migrations/*_seed_items.sql). */
+/**
+ * The seeded items with their keywords (supabase/migrations/*_seed_items.sql,
+ * changed by *_board_items.sql: പുഴുക്കലരി / boiled rice = Rice, as on the
+ * shop board; Matta is only matta / red rice).
+ */
 const ITEMS: VoiceItem[] = [
   {
     id: "rice",
-    name_en: "Rice",
-    name_ml: "അരി",
+    name_en: "Rice (Boiled rice)",
+    name_ml: "അരി (പുഴുക്കലരി)",
     default_unit: "kg",
-    keywords: ["rice", "ari", "arri", "അരി"],
+    keywords: [
+      "rice",
+      "ari",
+      "arri",
+      "boiled rice",
+      "puzhukkalari",
+      "puzhukkal ari",
+      "അരി",
+      "പുഴുക്കലരി",
+      "പുഴുക്കൽ അരി",
+    ],
   },
   {
     id: "raw",
@@ -37,16 +51,15 @@ const ITEMS: VoiceItem[] = [
   {
     id: "matta",
     name_en: "Matta rice",
-    name_ml: "കുത്തരി",
+    name_ml: "മട്ട അരി",
     default_unit: "kg",
     keywords: [
       "matta rice",
       "matta",
-      "boiled rice",
-      "puzhukkalari",
+      "matta ari",
       "kuthari",
+      "kuthu ari",
       "red rice",
-      "പുഴുക്കലരി",
       "കുത്തരി",
       "മട്ട",
       "മട്ട അരി",
@@ -487,7 +500,7 @@ describe("parseRules: words glued by speech", () => {
   });
 
   it("38. ordinary long words are not split", () => {
-    expect(short("പുഴുക്കലരി 20 കിലോ")).toEqual(["AAY matta 20 kg available"]);
+    expect(short("പുഴുക്കലരി 20 കിലോ")).toEqual(["AAY rice 20 kg available"]);
     expect(short("അരിയും 20 കിലോ")).toEqual(["AAY rice 20 kg available"]);
   });
 });
@@ -518,7 +531,7 @@ describe("parseRules: each number stays in its own clause", () => {
       withMode("NPS പച്ചരി തീർന്നു പുഴുക്കലരി 200 കിലോ വന്നു ഗോതമ്പ് 20 കിലോ വന്നു"),
     ).toEqual([
       "NPS raw 0 kg out_of_stock set",
-      "NPS matta 200 kg available add",
+      "NPS rice 200 kg available add",
       "NPS wheat 20 kg available add",
     ]);
   });
@@ -546,7 +559,7 @@ describe("parseRules: APL", () => {
       short("APL  പച്ചരി തീർന്നു പുഴുക്കലരി 200 കിലോ വന്നു ഗോതമ്പ് 20 കിലോ വന്നു"),
     ).toEqual([
       "NPS raw 0 kg out_of_stock",
-      "NPS matta 200 kg available",
+      "NPS rice 200 kg available",
       "NPS wheat 20 kg available",
     ]);
     expect(short("എ പി എൽ അരി 50 കിലോ")).toEqual(["NPS rice 50 kg available"]);
@@ -573,5 +586,15 @@ describe("parseRules: a number + തീർന്നു", () => {
     expect(withMode("അരി 20 കിലോ ഇല്ല")).toEqual([
       "AAY rice 0 kg out_of_stock set",
     ]);
+  });
+});
+
+describe("parseRules: board item names", () => {
+  it("46. പുഴുക്കലരി = rice (board: അരി (പുഴുക്കലരി)); മട്ട അരി = matta", () => {
+    expect(short("പുഴുക്കലരി 100 കിലോ, മട്ട അരി 50 കിലോ")).toEqual([
+      "AAY rice 100 kg available",
+      "AAY matta 50 kg available",
+    ]);
+    expect(short("boiled rice 20 kg")).toEqual(["AAY rice 20 kg available"]);
   });
 });

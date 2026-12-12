@@ -2,6 +2,7 @@
 
 import { Loader2Icon, LogOut } from "lucide-react";
 import { useState, useTransition } from "react";
+import { toast } from "sonner";
 
 import { signOut } from "@/actions/auth";
 import {
@@ -35,7 +36,16 @@ export function LogoutButton() {
   function logout() {
     startTransition(async () => {
       await forgetDeviceOnLogout();
-      await signOut(); // redirects to /login
+      const result = await signOut();
+      if (!result.ok) {
+        toast.error(result.message);
+        return;
+      }
+      // A full page load, not a client-side jump: nothing of the previous
+      // person's pages stays in the browser's memory.
+      window.location.replace("/login");
+      // Keep the spinner until the new page has loaded.
+      await new Promise(() => {});
     });
   }
 

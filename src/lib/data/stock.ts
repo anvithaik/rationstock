@@ -4,7 +4,7 @@ import { formatInTimeZone } from "date-fns-tz";
 
 import { APP_TIME_ZONE, type CardType } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
-import type { StockStatus } from "@/lib/validations/stock";
+import { withSpecialNote, type StockStatus } from "@/lib/validations/stock";
 
 export type StockItem = {
   id: string;
@@ -34,10 +34,10 @@ export async function getShopStock(
   shopId: string,
 ): Promise<{ items: StockItem[]; cells: StockCell[] }> {
   const supabase = await createClient();
-  const [{ data: items }, { data: cells }] = await Promise.all([
+  const [{ data: items }, { data: cells }, { data: shop }] = await Promise.all([
     supabase
       .from("items")
-      .select("id, name_en, name_ml, default_unit, sort_order")
+      .select("id, name_en, name_ml, default_unit, sort_order, is_special")
       .eq("is_active", true)
       .order("sort_order")
       .order("name_en"),
@@ -47,8 +47,50 @@ export async function getShopStock(
         "id, item_id, card_type, quantity, unit, status, expected_date, updated_at",
       )
       .eq("shop_id", shopId),
+    supabase
+      .from("shops")
+      .select("special_distribution_note")
+      .eq("id", shopId)
+      .maybeSingle(),
   ]);
-  return { items: items ?? [], cells: cells ?? [] };
+  // "Special distribution" shows this month's note in its name
+  // ("Special distribution · Onam kit"), everywhere the name is shown.
+  const note = shop?.special_distribution_note ?? null;
+  return {
+    items: (items ?? []).map(({ is_special, ...item }) =>
+      is_special
+        ? {
+            ...item,
+            name_en: withSpecialNote(item.name_en, note),
+            name_ml: withSpecialNote(item.name_ml, note),
+          }
+        : item,
+    ),
+    cells: cells ?? [],
+  };
+}
+
+/** The shop's "Special distribution" note, and whether that item exists. */
+export async function getSpecialNote(shopId: string) {
+  const supabase = await createClient();
+  const [{ data: special }, { data: shop }] = await Promise.all([
+    supabase
+      .from("items")
+      .select("id")
+      .eq("is_special", true)
+      .eq("is_active", true)
+      .limit(1)
+      .maybeSingle(),
+    supabase
+      .from("shops")
+      .select("special_distribution_note")
+      .eq("id", shopId)
+      .maybeSingle(),
+  ]);
+  return {
+    hasSpecialItem: special !== null,
+    note: shop?.special_distribution_note ?? "",
+  };
 }
 
 /**

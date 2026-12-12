@@ -162,6 +162,7 @@ export type Database = {
           default_unit: string
           id: string
           is_active: boolean
+          is_special: boolean
           keywords: string[]
           name_en: string
           name_ml: string
@@ -174,6 +175,7 @@ export type Database = {
           default_unit?: string
           id?: string
           is_active?: boolean
+          is_special?: boolean
           keywords?: string[]
           name_en: string
           name_ml: string
@@ -185,6 +187,7 @@ export type Database = {
           default_unit?: string
           id?: string
           is_active?: boolean
+          is_special?: boolean
           keywords?: string[]
           name_en?: string
           name_ml?: string
@@ -409,6 +412,92 @@ export type Database = {
           },
         ]
       }
+      shop_complaints: {
+        Row: {
+          created_at: string
+          id: string
+          message: string
+          shop_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          message: string
+          shop_id: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message?: string
+          shop_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_complaints_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_complaints_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      shop_entitlements: {
+        Row: {
+          card_type: Database["public"]["Enums"]["card_type"]
+          id: string
+          item_id: string
+          price_text: string | null
+          quantity_text: string | null
+          shop_id: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_type: Database["public"]["Enums"]["card_type"]
+          id?: string
+          item_id: string
+          price_text?: string | null
+          quantity_text?: string | null
+          shop_id: string
+          updated_at?: string
+        }
+        Update: {
+          card_type?: Database["public"]["Enums"]["card_type"]
+          id?: string
+          item_id?: string
+          price_text?: string | null
+          quantity_text?: string | null
+          shop_id?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "shop_entitlements_item_id_fkey"
+            columns: ["item_id"]
+            isOneToOne: false
+            referencedRelation: "items"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "shop_entitlements_shop_id_fkey"
+            columns: ["shop_id"]
+            isOneToOne: false
+            referencedRelation: "shops"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       shop_holidays: {
         Row: {
           closing_time: string | null
@@ -458,9 +547,12 @@ export type Database = {
           approved_by: string | null
           ard_number: string
           closing_time: string
+          complaint_book_available: boolean
           created_at: string
           district: string
+          dso_phone: string | null
           id: string
+          inspector_phone: string | null
           lat: number
           lng: number
           lunch_break_end: string | null
@@ -475,9 +567,11 @@ export type Database = {
           place: string
           rejection_reason: string | null
           shop_name: string
+          special_distribution_note: string | null
           status: Database["public"]["Enums"]["shop_status"]
           suspension_reason: string | null
           taluk: string | null
+          tso_phone: string | null
           updated_at: string
           weekly_off: number[]
         }
@@ -488,9 +582,12 @@ export type Database = {
           approved_by?: string | null
           ard_number: string
           closing_time: string
+          complaint_book_available?: boolean
           created_at?: string
           district: string
+          dso_phone?: string | null
           id?: string
+          inspector_phone?: string | null
           lat: number
           lng: number
           lunch_break_end?: string | null
@@ -505,9 +602,11 @@ export type Database = {
           place: string
           rejection_reason?: string | null
           shop_name: string
+          special_distribution_note?: string | null
           status?: Database["public"]["Enums"]["shop_status"]
           suspension_reason?: string | null
           taluk?: string | null
+          tso_phone?: string | null
           updated_at?: string
           weekly_off?: number[]
         }
@@ -517,9 +616,12 @@ export type Database = {
           approved_by?: string | null
           ard_number?: string
           closing_time?: string
+          complaint_book_available?: boolean
           created_at?: string
           district?: string
+          dso_phone?: string | null
           id?: string
+          inspector_phone?: string | null
           lat?: number
           lng?: number
           lunch_break_end?: string | null
@@ -534,9 +636,11 @@ export type Database = {
           place?: string
           rejection_reason?: string | null
           shop_name?: string
+          special_distribution_note?: string | null
           status?: Database["public"]["Enums"]["shop_status"]
           suspension_reason?: string | null
           taluk?: string | null
+          tso_phone?: string | null
           updated_at?: string
           weekly_off?: number[]
         }
@@ -751,6 +855,7 @@ export type Database = {
           confirmed: boolean
           created_at: string
           id: string
+          input: string
           language: string | null
           parsed_json: Json | null
           parser: string
@@ -763,6 +868,7 @@ export type Database = {
           confirmed?: boolean
           created_at?: string
           id?: string
+          input?: string
           language?: string | null
           parsed_json?: Json | null
           parser: string
@@ -774,6 +880,7 @@ export type Database = {
           confirmed?: boolean
           created_at?: string
           id?: string
+          input?: string
           language?: string | null
           parsed_json?: Json | null
           parser?: string

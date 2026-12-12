@@ -12,6 +12,7 @@ import type { CardType } from "@/lib/constants";
 import { currentTime, todayIST } from "@/lib/data/stock";
 import { countUnread } from "@/lib/notifications/unread";
 import { createClient } from "@/lib/supabase/server";
+import { pickCardInfo } from "@/lib/validations/card-info";
 import {
   describeOpenStatus,
   getOpenStatus,
@@ -159,7 +160,7 @@ export async function getHomeData(shopId: string, cardType: CardType) {
   const today = todayIST();
   const weekAhead = formatDay(addDays(parseISO(today), 7));
 
-  const [shop, banners, announcements, holidays, entitlements] =
+  const [shop, banners, announcements, holidays, entitlements, shopEntries] =
     await Promise.all([
       supabase.from("shops").select("*").eq("id", shopId).maybeSingle(),
       // RLS already hides inactive / out-of-date banners from customers.
@@ -184,16 +185,34 @@ export async function getHomeData(shopId: string, cardType: CardType) {
           "id, quantity_text, price_text, notes, item:items(name_en, name_ml, sort_order, is_active)",
         )
         .eq("card_type", cardType),
+      // The shop's own board for this card (board Step 2), if it wrote one.
+      supabase
+        .from("shop_entitlements")
+        .select(
+          "id, quantity_text, price_text, item:items(name_en, name_ml, sort_order, is_active)",
+        )
+        .eq("shop_id", shopId)
+        .eq("card_type", cardType),
     ]);
+
+  // Decision: "all or nothing" per card. If the shop wrote anything for
+  // this card, only the shop's list; otherwise the Super Admin's default.
+  // (Hidden items are dropped first, so they never decide which list.)
+  const card = pickCardInfo(
+    (shopEntries.data ?? [])
+      .filter((e) => e.item?.is_active)
+      .map((e) => ({ ...e, notes: null })),
+    (entitlements.data ?? []).filter((e) => e.item?.is_active),
+  );
 
   return {
     shop: shop.data,
     banners: banners.data ?? [],
     announcements: announcements.data ?? [],
     holidays: holidays.data ?? [],
-    entitlements: (entitlements.data ?? [])
-      .filter((e) => e.item?.is_active)
-      .sort((a, b) => (a.item?.sort_order ?? 0) - (b.item?.sort_order ?? 0)),
+    entitlements: card.rows.sort(
+      (a, b) => (a.item?.sort_order ?? 0) - (b.item?.sort_order ?? 0),
+    ),
   };
 }
 

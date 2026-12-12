@@ -7,8 +7,10 @@ import {
   IdCardIcon,
   ImageIcon,
   LayoutDashboardIcon,
+  LifeBuoyIcon,
   MenuIcon,
   MicIcon,
+  ReceiptTextIcon,
   StoreIcon,
   type LucideIcon,
 } from "lucide-react";
@@ -57,6 +59,12 @@ const NAV_ITEMS: NavItem[] = [
     icon: IdCardIcon,
   },
   {
+    href: "/dashboard/card-info",
+    label: "Card info",
+    short: "Card info",
+    icon: ReceiptTextIcon,
+  },
+  {
     href: "/dashboard/holidays",
     label: "Holidays",
     short: "Holidays",
@@ -73,6 +81,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Banners",
     short: "Banners",
     icon: ImageIcon,
+  },
+  {
+    href: "/dashboard/help",
+    label: "Complaints & help",
+    short: "Help",
+    icon: LifeBuoyIcon,
   },
   {
     href: "/dashboard/profile",
