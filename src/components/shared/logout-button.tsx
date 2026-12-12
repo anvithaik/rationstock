@@ -42,8 +42,10 @@ export function LogoutButton() {
         return;
       }
       // A full page load, not a client-side jump: nothing of the previous
-      // person's pages stays in the browser's memory.
-      window.location.replace("/login");
+      // person's pages stays in the browser's memory. It lands on the
+      // "Get started" page (user's choice, 2026-12-12); Back from there
+      // reloads the old page (BackCacheGuard) and proxy.ts sends it to /login.
+      window.location.replace("/");
       // Keep the spinner until the new page has loaded.
       await new Promise(() => {});
     });

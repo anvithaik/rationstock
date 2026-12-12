@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from "next";
 import { Noto_Sans, Noto_Sans_Malayalam } from "next/font/google";
 import { SerwistProvider } from "@serwist/next/react";
 
+import { BackCacheGuard } from "@/components/shared/back-cache-guard";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
@@ -62,6 +63,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         >
           <TooltipProvider>{children}</TooltipProvider>
           <Toaster richColors position="top-center" />
+          <BackCacheGuard />
         </SerwistProvider>
       </body>
     </html>
