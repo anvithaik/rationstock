@@ -46,7 +46,8 @@ export function ruleFor(pathname: string): RouteRule {
     isUnder(pathname, "/home") ||
     isUnder(pathname, "/shop") ||
     isUnder(pathname, "/profile") ||
-    isUnder(pathname, "/notifications")
+    isUnder(pathname, "/notifications") ||
+    isUnder(pathname, "/help")
   ) {
     return "customer";
   }

@@ -13,6 +13,14 @@ export const serverEnvSchema = publicEnvSchema.extend({
   SUPABASE_SERVICE_ROLE_KEY: requiredString(),
   GEMINI_API_KEY: requiredString(),
   GEMINI_MODEL: requiredString(), // e.g. a current Gemini Flash model name
+  // Board photo scan only (decision 2026-12-12): gemini-3.8-flash timed out
+  // on photos, gemini-3.5-flash read a real board in ~15 s. Optional: set
+  // it on Vercel to change the model without a code change.
+  // An empty value (copied from .env.local.example) also means "default".
+  GEMINI_VISION_MODEL: z.preprocess(
+    (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+    z.string().trim().min(1).default("gemini-3.5-flash"),
+  ),
   VAPID_PRIVATE_KEY: requiredString(),
   VAPID_SUBJECT: requiredString().regex(
     /^(mailto:|https:\/\/)/,
@@ -53,6 +61,7 @@ export function getSupabaseAdminEnv(): SupabaseAdminEnv {
 export const aiEnvSchema = serverEnvSchema.pick({
   GEMINI_API_KEY: true,
   GEMINI_MODEL: true,
+  GEMINI_VISION_MODEL: true,
   AI_DAILY_LIMIT_PER_SHOP: true,
 });
 
@@ -60,7 +69,7 @@ export type AiEnv = z.infer<typeof aiEnvSchema>;
 
 let cachedAiEnv: AiEnv | undefined;
 
-/** Validates just the Gemini key, model and the daily limit. */
+/** Validates just the Gemini key, models and the daily limit. */
 export function getAiEnv(): AiEnv {
   cachedAiEnv ??= parseEnv(aiEnvSchema, process.env);
   return cachedAiEnv;

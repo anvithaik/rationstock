@@ -5,7 +5,7 @@ import { UnreadBadge } from "@/components/customer/unread-badge";
 import { getUnreadInfo } from "@/lib/data/customer";
 
 /**
- * Home, Notifications and Profile share the navigation bar.
+ * Home, Notifications, Help and Profile share the navigation bar.
  * (/shops/select sits outside this group: during onboarding there is no
  * home yet, so it has no bar.)
  */

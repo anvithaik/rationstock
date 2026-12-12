@@ -6,7 +6,6 @@ import { Suspense } from "react";
 import { BannerCarousel } from "@/components/customer/banner-carousel";
 import { AnnouncementList } from "@/components/customer/announcement-list";
 import { EnablePushPrompt } from "@/components/customer/enable-push-prompt";
-import { HelpContacts } from "@/components/customer/help-contacts";
 import { LiveStock } from "@/components/customer/live-stock";
 import { ReviewForm } from "@/components/customer/review-form";
 import { OpenStatusBadge } from "@/components/shared/open-status-badge";
@@ -204,9 +203,6 @@ async function Home() {
           </ul>
         </section>
       )}
-
-      {/* 8b. Complaints & help (board Step 3) */}
-      <HelpContacts shop={shop} language={language} />
 
       {/* 9. Rate this shop */}
       <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">

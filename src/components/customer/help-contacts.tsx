@@ -9,7 +9,7 @@ import {
 } from "@/lib/validations/help";
 
 /**
- * Home "Complaints & help": toll free 1967 plus the officers the shop
+ * Customer Help page: toll free 1967 plus the officers the shop
  * owner filled in, each with a tap-to-call button, and the complaint
  * book line when the owner has switched it on, and "Write a complaint"
  * (the app's complaint book).
@@ -23,8 +23,7 @@ export function HelpContacts({
 }) {
   const lines = helpLines(shop);
   return (
-    <section className="flex flex-col gap-3">
-      <h2 className="text-lg font-semibold">Complaints &amp; help</h2>
+    <section className="flex flex-col gap-3" aria-label="Complaints and help">
       <ul className="divide-y rounded-xl border bg-card">
         {lines.map((line) => (
           <li

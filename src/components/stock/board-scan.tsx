@@ -95,7 +95,8 @@ export function BoardScan({
 }) {
   const router = useRouter();
   const askToNotify = useAskToNotify();
-  const fileInput = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
   const [photo, setPhoto] = useState<Blob | null>(null);
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [phase, setPhase] = useState<Phase>({ name: "pick" });
@@ -179,7 +180,9 @@ export function BoardScan({
     setStockRows([]);
     setInfoRows([]);
     setPhase({ name: "pick" });
-    if (fileInput.current) fileInput.current.value = "";
+    for (const input of [cameraInput.current, galleryInput.current]) {
+      if (input) input.value = "";
+    }
   }
 
   function save() {
@@ -246,14 +249,33 @@ export function BoardScan({
           A number = stock now · “–” = out of stock · an empty box = no change.
         </p>
 
+        {/* Two inputs (user's report, 2026-12-12: one plain input opened
+            only the gallery on their phone). capture="environment" opens
+            the BACK camera directly; the other one opens the gallery. */}
         <input
-          ref={fileInput}
+          ref={cameraInput}
+          type="file"
+          accept="image/*"
+          capture="environment"
+          className="sr-only"
+          tabIndex={-1}
+          aria-hidden
+          onChange={(e) => {
+            void choose(e.target.files?.[0]);
+            e.target.value = ""; // picking the same photo again still works
+          }}
+        />
+        <input
+          ref={galleryInput}
           type="file"
           accept="image/*"
           className="sr-only"
           tabIndex={-1}
           aria-hidden
-          onChange={(e) => choose(e.target.files?.[0])}
+          onChange={(e) => {
+            void choose(e.target.files?.[0]);
+            e.target.value = ""; // picking the same photo again still works
+          }}
         />
 
         {photoUrl ? (
@@ -264,26 +286,46 @@ export function BoardScan({
             className="max-h-80 w-full rounded-xl border object-contain"
           />
         ) : (
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            className="flex h-48 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-muted-foreground"
-          >
-            <CameraIcon className="size-8" aria-hidden />
-            Take or choose a photo of the board
-          </button>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <button
+              type="button"
+              onClick={() => cameraInput.current?.click()}
+              className="flex h-36 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 font-medium text-primary"
+            >
+              <CameraIcon className="size-8" aria-hidden />
+              Take photo
+            </button>
+            <button
+              type="button"
+              onClick={() => galleryInput.current?.click()}
+              className="flex h-36 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-muted-foreground"
+            >
+              <ImageIcon className="size-8" aria-hidden />
+              Choose from gallery
+            </button>
+          </div>
         )}
 
         <div className="flex flex-wrap gap-2">
           {photoUrl && (
-            <Button
-              variant="outline"
-              onClick={() => fileInput.current?.click()}
-              disabled={reading}
-            >
-              <ImageIcon aria-hidden />
-              Change photo
-            </Button>
+            <>
+              <Button
+                variant="outline"
+                onClick={() => cameraInput.current?.click()}
+                disabled={reading}
+              >
+                <CameraIcon aria-hidden />
+                Retake
+              </Button>
+              <Button
+                variant="outline"
+                onClick={() => galleryInput.current?.click()}
+                disabled={reading}
+              >
+                <ImageIcon aria-hidden />
+                Gallery
+              </Button>
+            </>
           )}
           <Button onClick={read} disabled={!photo || reading || aiLeft <= 0}>
             {reading ? (

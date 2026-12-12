@@ -70,6 +70,7 @@ describe("ruleFor", () => {
     ["/shop/123", "customer"],
     ["/profile", "customer"],
     ["/notifications", "customer"],
+    ["/help", "customer"],
     ["/shops/select", "shop-select"],
     ["/onboarding/customer", "onboarding"],
     ["/register-shop", "signed-in"],

@@ -15,6 +15,7 @@ import {
   getSpecialNote,
   todayIST,
 } from "@/lib/data/stock";
+import { cn } from "@/lib/utils";
 import { updatedAgo } from "@/lib/utils/freshness";
 
 export default function Page() {
@@ -25,7 +26,12 @@ export default function Page() {
       actions={
         <Link
           href="/dashboard/stock/scan"
-          className={buttonVariants({ variant: "outline" })}
+          // Bigger and on the right, also when it wraps below the title on
+          // a phone (user's request, 2026-12-12).
+          className={cn(
+            buttonVariants({ variant: "outline", size: "lg" }),
+            "ml-auto h-11 px-4 text-base",
+          )}
         >
           <CameraIcon aria-hidden />
           Scan board photo

@@ -1,6 +1,12 @@
 "use client";
 
-import { BellIcon, HomeIcon, UserIcon, type LucideIcon } from "lucide-react";
+import {
+  BellIcon,
+  HomeIcon,
+  LifeBuoyIcon,
+  UserIcon,
+  type LucideIcon,
+} from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
@@ -10,6 +16,7 @@ import { cn } from "@/lib/utils";
 const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
   { href: "/home", label: "Home", icon: HomeIcon },
   { href: "/notifications", label: "Notifications", icon: BellIcon },
+  { href: "/help", label: "Help", icon: LifeBuoyIcon },
   { href: "/profile", label: "Profile", icon: UserIcon },
 ];
 

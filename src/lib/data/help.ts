@@ -19,3 +19,19 @@ export async function getShopComplaints(shopId: string) {
     .limit(COMPLAINTS_SHOWN);
   return data ?? [];
 }
+
+/**
+ * What the customer's Help page needs from their selected shop. RLS returns
+ * nothing for a shop that is no longer approved.
+ */
+export async function getHelpShop(shopId: string) {
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("shops")
+    .select(
+      "shop_name, status, dso_phone, tso_phone, inspector_phone, complaint_book_available",
+    )
+    .eq("id", shopId)
+    .maybeSingle();
+  return data && data.status === "approved" ? data : null;
+}

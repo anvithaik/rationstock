@@ -6,6 +6,12 @@ import { getMyShop } from "@/lib/data/shops";
 import { aiCallsLeftToday, getVoiceItems } from "@/lib/data/voice";
 import { createClient } from "@/lib/supabase/server";
 
+/**
+ * Reading a photo takes ~15 s, sometimes with one retry; allow up to 60 s
+ * (Vercel's default can be shorter).
+ */
+export const maxDuration = 60;
+
 /** The browser shrinks the photo first; this is only a safety net. */
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];

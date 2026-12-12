@@ -52,6 +52,22 @@ describe("env validation", () => {
     ).toBe(5);
   });
 
+  it("GEMINI_VISION_MODEL is optional: missing or empty -> gemini-3.5-flash", () => {
+    expect(parseEnv(serverEnvSchema, validServer).GEMINI_VISION_MODEL).toBe(
+      "gemini-3.5-flash",
+    );
+    expect(
+      parseEnv(serverEnvSchema, { ...validServer, GEMINI_VISION_MODEL: "  " })
+        .GEMINI_VISION_MODEL,
+    ).toBe("gemini-3.5-flash");
+    expect(
+      parseEnv(serverEnvSchema, {
+        ...validServer,
+        GEMINI_VISION_MODEL: "gemini-x",
+      }).GEMINI_VISION_MODEL,
+    ).toBe("gemini-x");
+  });
+
   it("requires VAPID_SUBJECT to be mailto: or https://", () => {
     expect(() =>
       parseEnv(serverEnvSchema, { ...validServer, VAPID_SUBJECT: "me@x.com" }),
