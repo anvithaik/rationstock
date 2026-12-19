@@ -6,7 +6,11 @@ import { countOpenAppeals } from "@/lib/data/appeals";
  * read on the server, and router.refresh() after an admin action updates it.
  */
 export async function OpenAppealsBadge() {
-  const count = await countOpenAppeals();
+  return <NavCount count={await countOpenAppeals()} />;
+}
+
+/** The yellow number bubble at the end of a menu link (hidden at 0). */
+export function NavCount({ count }: { count: number }) {
   if (count === 0) return null;
   return (
     <span

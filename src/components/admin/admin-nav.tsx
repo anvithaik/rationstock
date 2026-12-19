@@ -5,7 +5,9 @@ import {
   LayoutDashboardIcon,
   MenuIcon,
   MessageSquareWarningIcon,
+  FlagIcon,
   PackageIcon,
+  StarIcon,
   StoreIcon,
   UsersIcon,
 } from "lucide-react";
@@ -24,12 +26,14 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 
-/** Reports and Reviews are added in Phase 10. */
+/** Menu order: spec 7.4 (Reports and Reviews added in Phase 10). */
 const NAV_ITEMS = [
   { href: "/admin", label: "Overview", icon: LayoutDashboardIcon },
   { href: "/admin/approvals", label: "Shop approvals", icon: CheckSquareIcon },
   { href: "/admin/shops", label: "Shop list", icon: StoreIcon },
   { href: "/admin/appeals", label: "Appeals", icon: MessageSquareWarningIcon },
+  { href: "/admin/reports", label: "Reports", icon: FlagIcon },
+  { href: "/admin/reviews", label: "Reviews", icon: StarIcon },
   { href: "/admin/items", label: "Items & entitlements", icon: PackageIcon },
   { href: "/admin/users", label: "Users", icon: UsersIcon },
 ] as const;
@@ -43,11 +47,11 @@ function isActive(pathname: string, href: string): boolean {
 function NavLinksView({
   pathname,
   onNavigate,
-  appealsBadge,
+  badges,
 }: {
   pathname: string | null;
   onNavigate?: () => void;
-  appealsBadge?: React.ReactNode;
+  badges?: NavBadges;
 }) {
   return (
     <nav aria-label="Super Admin" className="flex flex-col gap-1">
@@ -63,7 +67,8 @@ function NavLinksView({
           >
             <Icon className="size-5" aria-hidden />
             {label}
-            {href === "/admin/appeals" && appealsBadge}
+            {href === "/admin/appeals" && badges?.appeals}
+            {href === "/admin/reports" && badges?.reports}
           </Link>
         );
       })}
@@ -71,10 +76,15 @@ function NavLinksView({
   );
 }
 
+/** Open counts (server components) shown next to "Appeals" and "Reports". */
+export type NavBadges = {
+  appeals?: React.ReactNode;
+  reports?: React.ReactNode;
+};
+
 type NavProps = {
   onNavigate?: () => void;
-  /** Open-appeals count (a server component), shown next to "Appeals". */
-  appealsBadge?: React.ReactNode;
+  badges?: NavBadges;
 };
 
 function ActiveNavLinks(props: NavProps) {
@@ -96,20 +106,12 @@ function NavLinks(props: NavProps) {
 }
 
 /** Wide screens: the menu inside the red PortalSidebar. */
-export function AdminSidebarNav({
-  appealsBadge,
-}: {
-  appealsBadge?: React.ReactNode;
-}) {
-  return <NavLinks appealsBadge={appealsBadge} />;
+export function AdminSidebarNav({ badges }: { badges?: NavBadges }) {
+  return <NavLinks badges={badges} />;
 }
 
 /** Mobile: a ☰ button in the header that opens the same links in a drawer. */
-export function AdminMobileNav({
-  appealsBadge,
-}: {
-  appealsBadge?: React.ReactNode;
-}) {
+export function AdminMobileNav({ badges }: { badges?: NavBadges }) {
   const [open, setOpen] = useState(false);
   return (
     <Sheet open={open} onOpenChange={setOpen}>
@@ -136,10 +138,7 @@ export function AdminMobileNav({
           </SheetTitle>
         </SheetHeader>
         <div className="px-3">
-          <NavLinks
-            onNavigate={() => setOpen(false)}
-            appealsBadge={appealsBadge}
-          />
+          <NavLinks onNavigate={() => setOpen(false)} badges={badges} />
         </div>
       </SheetContent>
     </Sheet>

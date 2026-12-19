@@ -1,5 +1,7 @@
 import {
+  ChartColumnIcon,
   ClipboardCheckIcon,
+  FlagIcon,
   MessageSquareWarningIcon,
   StoreIcon,
   UsersIcon,
@@ -9,11 +11,16 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { AdminPage } from "@/components/admin/admin-page";
+import {
+  ShopsByDistrictChart,
+  WeeklySignupsChart,
+} from "@/components/admin/overview-charts";
 import { SectionTitle } from "@/components/shared/section-title";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireRole } from "@/lib/auth/session";
 import { countOpenAppeals } from "@/lib/data/appeals";
+import { countOpenReports } from "@/lib/data/reports";
 import {
   CARD_TYPE_INFO,
   CARD_TYPES,
@@ -22,18 +29,26 @@ import {
 } from "@/lib/constants";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
+import { successRate } from "@/lib/utils/analytics";
 
 /**
  * Super Admin overview (redesign 2026-12-12, red/yellow theme). Every number is a
- * live count from the database; nothing is sample data. Charts and report
- * counts come in Phase 10 (user's decision), so there are none here yet.
+ * live count from the database; nothing is sample data.
+ * Phase 10 adds open reports, the voice parser success rate and two charts
+ * (counted in the database by admin_weekly_signups / admin_shops_by_district).
  */
 export default function Page() {
   return (
     <AdminPage title="Admin Panel" description="RationStock at a glance.">
-      <Suspense fallback={<CountsSkeleton />}>
-        <Counts />
-      </Suspense>
+      <div className="flex flex-col gap-6">
+        <Suspense fallback={<CountsSkeleton />}>
+          <Counts />
+        </Suspense>
+        {/* Separate boundary: the counts above don't wait for the charts. */}
+        <Suspense fallback={<AnalyticsSkeleton />}>
+          <Analytics />
+        </Suspense>
+      </div>
     </AdminPage>
   );
 }
@@ -225,13 +240,17 @@ function StatCard({
   label,
   value,
   badgeClass,
+  hint,
+  href,
 }: {
   label: string;
-  value: number;
+  value: number | string;
   badgeClass?: string;
+  hint?: string;
+  href?: string;
 }) {
-  return (
-    <div className="flex flex-col gap-1 rounded-2xl border bg-card p-4 shadow-sm">
+  const body = (
+    <>
       <span className="flex items-center gap-2 text-sm text-muted-foreground">
         {badgeClass && (
           <span
@@ -242,6 +261,125 @@ function StatCard({
         {label}
       </span>
       <span className="text-3xl font-bold tabular-nums">{value}</span>
+      {hint && <span className="text-xs text-muted-foreground">{hint}</span>}
+    </>
+  );
+  const box = "flex flex-col gap-1 rounded-2xl border bg-card p-4 shadow-sm";
+  return href ? (
+    <Link
+      href={href}
+      className={cn(
+        box,
+        "transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50",
+      )}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={box}>{body}</div>
+  );
+}
+
+/**
+ * Phase 10: open reports, voice parser success rate (decision: confirmed ÷
+ * total, per parser) and the two charts. Counts use head: true (no rows
+ * downloaded); the charts come from GROUP BY functions in the database.
+ */
+async function Analytics() {
+  await requireRole(["super_admin"]);
+  const supabase = await createClient();
+
+  const voiceCount = (parser: "rules" | "ai", confirmedOnly: boolean) => {
+    let query = supabase
+      .from("voice_logs")
+      .select("*", { count: "exact", head: true })
+      .eq("parser", parser);
+    if (confirmedOnly) query = query.eq("confirmed", true);
+    return query;
+  };
+
+  const [openReports, weekly, districts, rulesAll, rulesOk, aiAll, aiOk] =
+    await Promise.all([
+      countOpenReports(),
+      supabase.rpc("admin_weekly_signups", { p_weeks: 12 }),
+      supabase.rpc("admin_shops_by_district"),
+      voiceCount("rules", false),
+      voiceCount("rules", true),
+      voiceCount("ai", false),
+      voiceCount("ai", true),
+    ]);
+
+  const parsers = [
+    {
+      label: "Voice · rule parser",
+      ok: rulesOk.count ?? 0,
+      total: rulesAll.count ?? 0,
+    },
+    {
+      label: "Voice · AI parser",
+      ok: aiOk.count ?? 0,
+      total: aiAll.count ?? 0,
+    },
+  ];
+
+  return (
+    <>
+      <section className="flex flex-col gap-3">
+        <SectionTitle icon={FlagIcon}>Reports & voice assistant</SectionTitle>
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+          <StatCard
+            label="Open reports"
+            value={openReports}
+            hint="Wrong stock reported by customers"
+            href="/admin/reports"
+          />
+          {parsers.map(({ label, ok, total }) => {
+            const rate = successRate(ok, total);
+            return (
+              <StatCard
+                key={label}
+                label={label}
+                value={rate === null ? "—" : `${rate}%`}
+                hint={
+                  total === 0
+                    ? "Not used yet"
+                    : `${ok} of ${total} confirmed and saved`
+                }
+              />
+            );
+          })}
+        </div>
+      </section>
+
+      <section className="flex flex-col gap-3">
+        <SectionTitle icon={ChartColumnIcon}>Growth</SectionTitle>
+        {weekly.error || districts.error ? (
+          <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
+            Charts could not load. Refresh the page.
+          </p>
+        ) : (
+          <div className="grid gap-3 lg:grid-cols-2 lg:items-start">
+            <WeeklySignupsChart data={weekly.data ?? []} />
+            <ShopsByDistrictChart data={districts.data ?? []} />
+          </div>
+        )}
+      </section>
+    </>
+  );
+}
+
+function AnalyticsSkeleton() {
+  return (
+    <div className="flex flex-col gap-3">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+        {Array.from({ length: 3 }, (_, i) => (
+          <Skeleton key={i} className="h-28 w-full rounded-2xl" />
+        ))}
+      </div>
+      <div className="grid gap-3 lg:grid-cols-2">
+        <Skeleton className="h-80 w-full rounded-2xl" />
+        <Skeleton className="h-80 w-full rounded-2xl" />
+      </div>
     </div>
   );
 }

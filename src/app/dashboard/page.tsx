@@ -211,6 +211,7 @@ async function Overview() {
           label="Open reports"
           value={String(reports.count ?? 0)}
           hint="Wrong stock reported by customers"
+          href="/dashboard/feedback"
         />
         <Stat
           icon={UsersIcon}
@@ -225,6 +226,7 @@ async function Overview() {
           label="Rating"
           value={averageRating === null ? "—" : averageRating.toFixed(1)}
           hint={`${ratingList.length} review${ratingList.length === 1 ? "" : "s"}`}
+          href="/dashboard/feedback"
         />
       </section>
 
@@ -277,15 +279,19 @@ function Stat({
   label,
   value,
   hint,
+  href,
 }: {
   icon: LucideIcon;
   tone: "dark" | "light";
   label: string;
   value: string;
   hint: string;
+  /** Phase 10: Open reports / Rating open the Feedback page. */
+  href?: string;
 }) {
-  return (
-    <div className="flex items-start gap-3 rounded-2xl border bg-card p-4 shadow-sm">
+  const box = "flex items-start gap-3 rounded-2xl border bg-card p-4 shadow-sm";
+  const body = (
+    <>
       <span
         className={cn(
           "flex size-11 shrink-0 items-center justify-center rounded-xl",
@@ -301,6 +307,19 @@ function Stat({
         <span className="text-2xl font-bold">{value}</span>
         <span className="text-xs text-muted-foreground">{hint}</span>
       </div>
-    </div>
+    </>
+  );
+  return href ? (
+    <Link
+      href={href}
+      className={cn(
+        box,
+        "transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50",
+      )}
+    >
+      {body}
+    </Link>
+  ) : (
+    <div className={box}>{body}</div>
   );
 }

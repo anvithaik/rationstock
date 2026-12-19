@@ -910,6 +910,20 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_shops_by_district: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          district: string
+          shops: number
+        }[]
+      }
+      admin_weekly_signups: {
+        Args: { p_weeks?: number }
+        Returns: {
+          new_users: number
+          week_start: string
+        }[]
+      }
       approve_shop: { Args: { p_shop_id: string }; Returns: undefined }
       close_shop_appeal: {
         Args: { p_appeal_id: string; p_reply: string }
@@ -952,6 +966,10 @@ export type Database = {
       reactivate_shop: { Args: { p_shop_id: string }; Returns: undefined }
       reject_shop: {
         Args: { p_reason: string; p_shop_id: string }
+        Returns: undefined
+      }
+      resolve_my_shop_report: {
+        Args: { p_report_id: string }
         Returns: undefined
       }
       resubmit_shop: { Args: { p_shop_id: string }; Returns: undefined }

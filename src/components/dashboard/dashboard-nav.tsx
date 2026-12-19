@@ -9,6 +9,7 @@ import {
   LayoutDashboardIcon,
   LifeBuoyIcon,
   MenuIcon,
+  MessageSquareTextIcon,
   MicIcon,
   ReceiptTextIcon,
   StoreIcon,
@@ -29,10 +30,7 @@ import { cn } from "@/lib/utils";
 
 type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
 
-/**
- * Shop dashboard menu (spec 7.3 order). Feedback (Phase 10) is added in
- * its phase.
- */
+/** Shop dashboard menu (spec 7.3 order; Feedback added in Phase 10). */
 const NAV_ITEMS: NavItem[] = [
   {
     href: "/dashboard",
@@ -81,6 +79,12 @@ const NAV_ITEMS: NavItem[] = [
     label: "Banners",
     short: "Banners",
     icon: ImageIcon,
+  },
+  {
+    href: "/dashboard/feedback",
+    label: "Reports & reviews",
+    short: "Feedback",
+    icon: MessageSquareTextIcon,
   },
   {
     href: "/dashboard/help",

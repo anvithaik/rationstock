@@ -2,6 +2,7 @@ import { Suspense } from "react";
 
 import { AdminMobileNav, AdminSidebarNav } from "@/components/admin/admin-nav";
 import { OpenAppealsBadge } from "@/components/admin/open-appeals-badge";
+import { OpenReportsBadge } from "@/components/admin/open-reports-badge";
 import { AppHeader } from "@/components/shared/app-header";
 import {
   DesktopOfflineBand,
@@ -16,22 +17,29 @@ import {
  * requireRole(["super_admin"]) before loading data.
  */
 export default function Layout({ children }: LayoutProps<"/admin">) {
-  // The count streams in; the menu shows at once without it.
-  const appealsBadge = (
-    <Suspense fallback={null}>
-      <OpenAppealsBadge />
-    </Suspense>
-  );
+  // The counts stream in; the menu shows at once without them.
+  const badges = {
+    appeals: (
+      <Suspense fallback={null}>
+        <OpenAppealsBadge />
+      </Suspense>
+    ),
+    reports: (
+      <Suspense fallback={null}>
+        <OpenReportsBadge />
+      </Suspense>
+    ),
+  };
   return (
     <>
       <AppHeader
         section="Super Admin"
-        menu={<AdminMobileNav appealsBadge={appealsBadge} />}
+        menu={<AdminMobileNav badges={badges} />}
         phoneOnly
       />
       <div className="flex flex-1">
         <PortalSidebar subtitle="Super Admin">
-          <AdminSidebarNav appealsBadge={appealsBadge} />
+          <AdminSidebarNav badges={badges} />
         </PortalSidebar>
         <div className="flex min-w-0 flex-1 flex-col">
           <DesktopOfflineBand />
