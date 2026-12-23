@@ -158,7 +158,7 @@ export const en = {
     out: "Out of stock",
     expected: "Expected",
     expectedOn: "Expected on {date}",
-    noItems: "No items yet.",
+    noItems: "No items to show yet. Please check again later.",
     notUpdated: "Not updated yet",
     aging: " · may have changed",
     stale: " · Outdated — confirm at shop",
@@ -180,7 +180,8 @@ export const en = {
     stockForCard: "Stock for your card",
     announcements: "Announcements",
     upcomingHolidays: "Upcoming holidays",
-    noHolidays: "No holidays in the next 7 days.",
+    noHolidays:
+      "No holidays in the next 7 days. The shop keeps its usual timings.",
     openSpecial: "Open (special working day)",
     cardGets: "What your {code} card gets",
     rateShop: "Rate this shop",
@@ -198,7 +199,7 @@ export const en = {
   },
 
   announcements: {
-    none: "No announcements yet.",
+    none: "No announcements yet. When your shop posts news, you'll see it here.",
     stockArrival: "Stock arrived",
     holiday: "Holiday",
     deadline: "Deadline",
@@ -363,6 +364,20 @@ export const en = {
   },
 
   /** Form errors. The Zod schemas use these KEYS as their messages. */
+  /** Error and "not found" pages (Phase 11C). */
+  errors: {
+    title: "Something went wrong",
+    body: "This page couldn't load. Please try again in a moment.",
+    offlineTitle: "No internet connection",
+    offlineBody:
+      "Check your mobile data or Wi-Fi. The page will load again by itself when the internet is back.",
+    tryAgain: "Try again",
+    goHome: "Go to home",
+    code: "Error code: {code}",
+    notFoundTitle: "Page not found",
+    notFoundBody: "The link may be wrong, or this page was removed.",
+  },
+
   validation: {
     chooseCard: "Choose your ration card type",
     chooseDistrict: "Choose a district",

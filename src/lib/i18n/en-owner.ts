@@ -75,14 +75,16 @@ export const ownerEn = {
     complaintsTitle: "Complaints from customers",
     complaintsBody:
       "Written by customers in the app. You don't see their names, and complaints can't be deleted. The RationStock admin can read them too.",
-    noComplaints: "No complaints.",
+    noComplaints:
+      "No complaints so far. Complaints customers send from their home page show here.",
   },
   feedback: {
     desc: "What customers told you about your stock and your shop.",
     reportsTitle: "Wrong-stock reports ({n} open)",
     reportsBody:
       "A customer thinks the stock shown in the app is wrong. Check the item, update your stock if needed, then mark the report resolved.",
-    noOpen: "No open reports.",
+    noOpen:
+      "No open reports. When a customer says the stock shown is wrong, it shows here.",
     markResolved: "Mark resolved",
     resolveTitle: "Mark this report resolved?",
     resolveBody:
@@ -92,7 +94,8 @@ export const ownerEn = {
     reviews: "Reviews",
     fromOne: "from {n} review",
     fromOther: "from {n} reviews",
-    noReviews: "No reviews yet.",
+    noReviews:
+      "No reviews yet. Customers can rate your shop from their home page.",
     starsOnly: "No comment, stars only.",
     reportItem: "{item} · {card} card",
     itemGone: "Item no longer listed",
@@ -108,7 +111,8 @@ export const ownerEn = {
     weeklyOffNote:
       "Weekly off ({days}) is already counted — no need to add it here. Change it on the Shop profile page.",
     upcoming: "Upcoming holidays",
-    noUpcoming: "No upcoming holidays.",
+    noUpcoming:
+      "No upcoming holidays. Add one above when the shop will be closed.",
     delete: "Delete",
     deleteTitle: "Delete the holiday on {date}?",
     deleteBody: "Customers will see the shop's normal timings for that day.",
@@ -127,7 +131,7 @@ export const ownerEn = {
   notices: {
     desc: "Post announcements for your customers. They appear in the app, and can also go to their phones.",
     sentSoFar: "Sent so far",
-    nothingYet: "Nothing posted yet.",
+    nothingYet: "Nothing sent yet. Announcements you send will show here.",
     cards: "{cards} cards",
     allCards: "All cards",
     delete: "Delete",
@@ -151,7 +155,7 @@ export const ownerEn = {
     full: "You have {max} active banners. Switch one off or delete one to add another (or add this one as “not active”).",
     yours: "Your banners",
     activeCount: "({n} of {max} active)",
-    none: "No banners yet.",
+    none: "No banners yet. Add your first one with the form above.",
     banner: "Banner",
     showTo: "Show “{name}” to customers",
     noEnd: "no end date",
@@ -276,7 +280,7 @@ export const ownerEn = {
       "No internet connection. Connect to the internet and try again — nothing was saved.",
     saved: "{card} card info saved.",
     resetDone: "{card} now shows the default list.",
-    noItems: "No items yet.",
+    noItems: "No items yet. The Super Admin adds ration items.",
     yourList: "Your shop's list",
     defaultList: "Default list",
     ownBody: "Customers with this card see this list.",
