@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 
 import type { ActionResult } from "@/lib/action-result";
 import { requireMyApprovedShop } from "@/lib/data/shops";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   helpContactsSchema,
@@ -15,12 +16,13 @@ import {
 export async function saveHelpContacts(
   input: HelpContactsInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = helpContactsSchema.safeParse(input);
   if (!parsed.success) {
     const issue = parsed.error.issues[0];
     return {
       ok: false,
-      message: issue?.message ?? "Please check the numbers.",
+      message: t.maybe(issue?.message ?? "owner.act.checkNumbers"),
       field: issue?.path[0]?.toString(),
     };
   }
@@ -30,7 +32,7 @@ export async function saveHelpContacts(
     .from("shops")
     .update(helpContactsToRow(parsed.data))
     .eq("id", shop.id);
-  if (error) return { ok: false, message: "Couldn't save. Please try again." };
+  if (error) return { ok: false, message: t("common.couldNotSave") };
   revalidatePath("/dashboard/help");
   return { ok: true };
 }

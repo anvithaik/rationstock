@@ -10,13 +10,15 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { isKeralaDistrict } from "@/lib/constants";
 import { requireCustomer } from "@/lib/data/customer";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
   return (
     <main className="flex flex-col gap-6 px-4 py-6 md:px-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-bold">Profile</h1>
+        <h1 className="text-2xl font-bold">{t("profile.title")}</h1>
         {/* short gold line under the title (red/gold theme) */}
         <span className="h-1 w-12 rounded-full bg-secondary" aria-hidden />
       </div>
@@ -37,6 +39,7 @@ export default function Page() {
 
 async function Profile() {
   const { profile } = await requireCustomer();
+  const t = await getT();
   const supabase = await createClient();
   const { data: shop } = profile.selected_shop_id
     ? await supabase
@@ -66,7 +69,7 @@ async function Profile() {
           </div>
           <div className="min-w-0">
             <p className="truncate font-semibold">
-              {profile.full_name ?? "Card holder"}
+              {profile.full_name ?? t("profile.cardHolder")}
             </p>
             <p className="truncate text-sm text-muted-foreground">
               {profile.email}
@@ -79,13 +82,13 @@ async function Profile() {
       {/* My ration shop */}
       <section className="flex flex-wrap items-center justify-between gap-3 rounded-xl border bg-card p-4">
         <div>
-          <p className="text-sm text-muted-foreground">My ration shop</p>
+          <p className="text-sm text-muted-foreground">{t("profile.myShop")}</p>
           <p className="font-semibold">
-            {shop ? shop.shop_name : "Not available"}
+            {shop ? shop.shop_name : t("profile.notAvailable")}
           </p>
           {shop && (
             <p className="text-sm text-muted-foreground">
-              ARD {shop.ard_number} · {shop.place}
+              {t("common.ard", { ard: shop.ard_number })} · {shop.place}
             </p>
           )}
         </div>
@@ -94,13 +97,15 @@ async function Profile() {
           className={buttonVariants({ variant: "outline" })}
         >
           <ArrowRightLeftIcon aria-hidden />
-          Change shop
+          {t("home.changeShop")}
         </Link>
       </section>
 
       {/* Card type, place, location, language */}
       <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
-        <h2 className="text-lg font-semibold">Card and language</h2>
+        <h2 className="text-lg font-semibold">
+          {t("profile.cardAndLanguage")}
+        </h2>
         <CustomerOnboardingForm
           mode="profile"
           defaultValues={{
@@ -112,8 +117,8 @@ async function Profile() {
             phone: profile.phone ?? "",
             lat: profile.lat,
             lng: profile.lng,
-            preferredLanguage:
-              profile.preferred_language === "ml" ? "ml" : "en",
+            // The language the app is in now (the switch saves it too).
+            preferredLanguage: t.lang,
           }}
         />
       </section>

@@ -4,8 +4,10 @@ import { createContext, useCallback, useContext, useState } from "react";
 
 import { notifyStockArrival } from "@/actions/announcements";
 import { NotifyCustomersDialog } from "@/components/dashboard/notify-customers-dialog";
+import { useT } from "@/components/i18n/language-provider";
 import { CARD_TYPES, type CardType } from "@/lib/constants";
 import type { ArrivalGroup } from "@/lib/data/stock-write";
+import type { T } from "@/lib/i18n/translate";
 import { stockArrivalText } from "@/lib/push/messages";
 
 /**
@@ -22,9 +24,9 @@ const AskToNotify = createContext<(groups: ArrivalGroup[]) => void>(() => {});
 /** Call with the `arrivals` a stock save returned. */
 export const useAskToNotify = () => useContext(AskToNotify);
 
-function cardsText(cards: CardType[]): string {
-  if (cards.length === CARD_TYPES.length) return "All card holders";
-  return `${cards.join(", ")} card holders`;
+function cardsText(cards: CardType[], t: T): string {
+  if (cards.length === CARD_TYPES.length) return t("owner.notify.allHolders");
+  return t("owner.notify.someHolders", { cards: cards.join(", ") });
 }
 
 export function NotifyArrivalsProvider({
@@ -34,6 +36,7 @@ export function NotifyArrivalsProvider({
   shopName: string;
   children: React.ReactNode;
 }) {
+  const t = useT();
   const [groups, setGroups] = useState<ArrivalGroup[]>([]);
   const [open, setOpen] = useState(false);
   const [round, setRound] = useState(0);
@@ -60,9 +63,9 @@ export function NotifyArrivalsProvider({
           key={round}
           open={open}
           onOpenChange={setOpen}
-          heading="Tell customers that stock arrived?"
+          heading={t("owner.notify.stockTitle")}
           previews={groups.map((g) => ({
-            to: cardsText(g.cardTypes),
+            to: cardsText(g.cardTypes, t),
             text: stockArrivalText(shopName, g.items),
           }))}
           editSeed={stockArrivalText(shopName, allItems)}

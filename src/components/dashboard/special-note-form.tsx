@@ -6,6 +6,7 @@ import { useId, useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { saveSpecialNote } from "@/actions/stock";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { SPECIAL_NOTE_MAX } from "@/lib/validations/stock";
@@ -20,6 +21,7 @@ import { SPECIAL_NOTE_MAX } from "@/lib/validations/stock";
  * time: saving a new one replaces it. It stays until replaced or removed.
  */
 export function SpecialNoteForm({ initialNote }: { initialNote: string }) {
+  const t = useT();
   const router = useRouter();
   const id = useId();
   const [draft, setDraft] = useState("");
@@ -34,7 +36,11 @@ export function SpecialNoteForm({ initialNote }: { initialNote: string }) {
         return;
       }
       setDraft("");
-      toast.success(value.trim() ? "Note saved" : "Note removed");
+      toast.success(
+        value.trim()
+          ? t("owner.helpForm.noteSaved")
+          : t("owner.helpForm.noteRemoved"),
+      );
       router.refresh();
     });
   }
@@ -49,7 +55,7 @@ export function SpecialNoteForm({ initialNote }: { initialNote: string }) {
     >
       <label htmlFor={id} className="flex items-center gap-2 font-medium">
         <GiftIcon className="size-4 text-primary" aria-hidden />
-        Special distribution (സ്പെഷ്യൽ വിതരണം) this month
+        {t("owner.helpForm.special")}
       </label>
       <div className="flex gap-2">
         <Input
@@ -57,13 +63,13 @@ export function SpecialNoteForm({ initialNote }: { initialNote: string }) {
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
           maxLength={SPECIAL_NOTE_MAX}
-          placeholder="e.g. Onam kit / ഓണം കിറ്റ്"
+          placeholder={t("owner.helpForm.specialPlaceholder")}
           aria-describedby={`${id}-help`}
           disabled={pending}
         />
         <Button type="submit" disabled={pending || !draft.trim()}>
           {pending && <Loader2Icon className="animate-spin" aria-hidden />}
-          Save
+          {t("common.save")}
         </Button>
       </div>
 
@@ -71,7 +77,7 @@ export function SpecialNoteForm({ initialNote }: { initialNote: string }) {
         {current ? (
           <>
             <span className="text-xs text-muted-foreground">
-              Now showing to customers:
+              {t("owner.helpForm.nowShowing")}
             </span>
             <span className="inline-flex w-fit items-center gap-1 rounded-full border border-stock-available/40 bg-stock-available/10 py-0.5 pr-1 pl-3 text-sm font-medium">
               {current}
@@ -81,20 +87,19 @@ export function SpecialNoteForm({ initialNote }: { initialNote: string }) {
                 size="icon-xs"
                 onClick={() => submit("")}
                 disabled={pending}
-                aria-label={`Remove “${current}”`}
+                aria-label={t("owner.helpForm.removeNote", { note: current })}
                 className="rounded-full"
               >
                 <XIcon aria-hidden />
               </Button>
             </span>
             <span className="text-xs text-muted-foreground">
-              Saving a new one replaces it.
+              {t("owner.helpForm.replaces")}
             </span>
           </>
         ) : (
           <span className="text-xs text-muted-foreground">
-            No special distribution now. Customers see it next to the item after
-            you save one.
+            {t("owner.helpForm.noSpecial")}
           </span>
         )}
       </div>

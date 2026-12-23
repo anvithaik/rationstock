@@ -16,13 +16,15 @@ import {
   todayIST,
 } from "@/lib/data/stock";
 import { cn } from "@/lib/utils";
-import { updatedAgo } from "@/lib/utils/freshness";
+import { timeAgo } from "@/lib/utils/freshness";
+import { getT } from "@/lib/i18n/server";
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
   return (
     <PageFrame
-      title="Stock update"
-      description="Set today's stock for each card type, then press Save all."
+      title={t("owner.pages.stockTitle")}
+      description={t("owner.pages.stockDesc")}
       actions={
         <Link
           href="/dashboard/stock/scan"
@@ -34,7 +36,7 @@ export default function Page() {
           )}
         >
           <CameraIcon aria-hidden />
-          Scan board photo
+          {t("owner.pages.scanButton")}
         </Link>
       }
     >
@@ -55,6 +57,7 @@ export default function Page() {
 
 async function StockEditor() {
   const shop = await requireMyApprovedShop();
+  const t = await getT();
   const [{ items, cells }, special] = await Promise.all([
     getShopStock(shop.id),
     getSpecialNote(shop.id),
@@ -68,8 +71,10 @@ async function StockEditor() {
     <div className="flex flex-col gap-3">
       <p className="text-sm text-muted-foreground">
         {lastUpdate
-          ? `Last saved: ${updatedAgo(lastUpdate, currentTime()).replace("Updated ", "")}`
-          : "Not saved yet."}
+          ? t("owner.pages.lastSaved", {
+              ago: timeAgo(lastUpdate, currentTime(), t.lang),
+            })
+          : t("owner.pages.notSaved")}
       </p>
       {special.hasSpecialItem && (
         <SpecialNoteForm key={special.note} initialNote={special.note} />

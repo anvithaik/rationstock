@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 
 import { readBoardWithGemini } from "@/lib/board/gemini-board";
 import { getCurrentUser } from "@/lib/auth/session";
+import { getT } from "@/lib/i18n/server";
 import { getMyShop } from "@/lib/data/shops";
 import { aiCallsLeftToday, getVoiceItems } from "@/lib/data/voice";
 import { createClient } from "@/lib/supabase/server";
@@ -24,13 +25,20 @@ const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
  * logged in voice_logs (input 'photo'). The photo is never stored.
  */
 export async function POST(request: Request) {
+  const t = await getT();
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ message: "Please log in." }, { status: 401 });
+    return NextResponse.json(
+      { message: t("owner.api.pleaseLogin") },
+      { status: 401 },
+    );
   }
   const shop = user.role === "shop_admin" ? await getMyShop(user.id) : null;
   if (!shop || shop.status !== "approved") {
-    return NextResponse.json({ message: "Not allowed." }, { status: 403 });
+    return NextResponse.json(
+      { message: t("owner.api.notAllowed") },
+      { status: 403 },
+    );
   }
 
   let photo: File | null = null;
@@ -43,13 +51,13 @@ export async function POST(request: Request) {
   }
   if (!photo || !PHOTO_TYPES.includes(photo.type)) {
     return NextResponse.json(
-      { message: "Please choose a photo (JPG, PNG or WebP)." },
+      { message: t("owner.api.choosePhoto") },
       { status: 400 },
     );
   }
   if (photo.size > MAX_PHOTO_BYTES) {
     return NextResponse.json(
-      { message: "The photo is too big. Please try another one." },
+      { message: t("owner.api.photoTooBig") },
       { status: 400 },
     );
   }
@@ -57,8 +65,7 @@ export async function POST(request: Request) {
   if ((await aiCallsLeftToday(shop.id)) <= 0) {
     return NextResponse.json(
       {
-        message:
-          "Today's AI limit for your shop is used up. Please update the stock by hand.",
+        message: t("owner.api.scanLimit"),
         aiLeft: 0,
       },
       { status: 429 },
@@ -95,8 +102,8 @@ export async function POST(request: Request) {
       {
         message:
           outcome.reason === "busy"
-            ? "AI is busy. Please try again in a minute."
-            : "Couldn't read the photo. Please try again.",
+            ? t("owner.api.scanBusy")
+            : t("owner.api.scanFailed"),
         aiLeft,
       },
       { status: 503 },

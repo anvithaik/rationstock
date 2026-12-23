@@ -19,21 +19,21 @@ const IST_OFFSET = "+05:30";
 const optionalText = z
   .string()
   .trim()
-  .max(120, { error: "Keep it under 120 characters" });
+  .max(120, { error: "owner.valid.max120" });
 
 export const bannerDetailsSchema = z
   .object({
     title: optionalText,
     linkText: optionalText,
     isActive: z.boolean(),
-    startDate: z.string().regex(DATE_REGEX, { error: "Choose a start date" }),
+    startDate: z.string().regex(DATE_REGEX, { error: "owner.valid.startDate" }),
     endDate: z.union([
       z.literal(""),
-      z.string().regex(DATE_REGEX, { error: "Choose a valid date" }),
+      z.string().regex(DATE_REGEX, { error: "owner.valid.validDate" }),
     ]),
   })
   .refine((v) => v.endDate === "" || v.endDate >= v.startDate, {
-    error: "The end date can't be before the start date",
+    error: "owner.valid.endBeforeStart",
     path: ["endDate"],
   });
 export type BannerDetailsInput = z.input<typeof bannerDetailsSchema>;

@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { BrandLogo, WheatSprig } from "@/components/shared/brand-logo";
 import { InstallButton } from "@/components/shared/install-button";
 import { LogoutButton } from "@/components/shared/logout-button";
@@ -13,9 +14,12 @@ import { OfflineBand } from "@/components/shared/offline-band";
  */
 export function PortalSidebar({
   subtitle,
+  language = false,
   children,
 }: {
   subtitle: string;
+  /** Show the മലയാളം/English switch (not in the English-only admin). */
+  language?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -30,6 +34,7 @@ export function PortalSidebar({
       <div className="relative flex flex-col gap-1 px-3 pt-24 pb-4">
         <WheatSprig className="pointer-events-none absolute bottom-20 left-3 h-28 text-secondary opacity-30" />
         <WheatSprig className="pointer-events-none absolute bottom-16 left-10 h-20 -rotate-12 text-secondary opacity-20" />
+        {language && <LanguageToggle tone="onDark" wide />}
         <InstallButton tone="onDark" wide />
         <LogoutButton tone="onDark" wide />
       </div>

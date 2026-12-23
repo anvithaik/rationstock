@@ -58,7 +58,7 @@ export function useReverseGeocode(onFound: (found: FoundAddress) => void) {
         if (!response.ok) {
           setState({
             status: "error",
-            message: body.message ?? "Couldn't find the place name.",
+            message: body.message ?? "owner.shopForm.geoFailed",
           });
           return;
         }
@@ -69,7 +69,7 @@ export function useReverseGeocode(onFound: (found: FoundAddress) => void) {
         console.error(error);
         setState({
           status: "error",
-          message: "Couldn't find the place name. Please type it.",
+          message: "owner.shopForm.geoFailedType",
         });
       }
     }, 700);

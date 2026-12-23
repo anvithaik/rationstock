@@ -9,8 +9,8 @@ export const appealSchema = z.object({
   message: z
     .string()
     .trim()
-    .min(10, { error: "Write at least 10 characters" })
-    .max(1000, { error: "Keep it under 1000 characters" }),
+    .min(10, { error: "owner.valid.min10" })
+    .max(1000, { error: "validation.max1000" }),
 });
 export type AppealInput = z.input<typeof appealSchema>;
 

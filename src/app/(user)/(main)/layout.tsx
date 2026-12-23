@@ -14,6 +14,7 @@ import {
   PortalSidebar,
 } from "@/components/shared/portal-sidebar";
 import { getUnreadInfo } from "@/lib/data/customer";
+import { getT } from "@/lib/i18n/server";
 
 /**
  * Home, Notifications, Help and Profile (redesign 2026-12-12):
@@ -22,12 +23,17 @@ import { getUnreadInfo } from "@/lib/data/customer";
  * (/shops/select sits outside this group: during onboarding there is no
  * home yet, so it has no menu.)
  */
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const t = await getT();
   return (
     <>
-      <AppHeader section="Card holder" phoneOnly />
+      <AppHeader section={t("brand.cardHolder")} phoneOnly language />
       <div className="flex flex-1">
-        <PortalSidebar subtitle="Card holder">
+        <PortalSidebar subtitle={t("brand.cardHolder")} language>
           <CustomerSidebarNav notificationsBadge={<UnreadBadgeMirror />} />
         </PortalSidebar>
         <div className="flex min-w-0 flex-1 flex-col">

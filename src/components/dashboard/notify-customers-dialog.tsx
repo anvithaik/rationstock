@@ -4,6 +4,7 @@ import { BellRingIcon, Loader2Icon, PencilIcon, Undo2Icon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -55,8 +56,9 @@ export function NotifyCustomersDialog({
   /** custom = null → send the auto text. */
   onSend: (custom: CustomText | null) => Promise<ActionResult>;
 }) {
+  const t = useT();
   const [editing, setEditing] = useState(false);
-  const [draft, setDraft] = useState<CustomText>(editSeed.en);
+  const [draft, setDraft] = useState<CustomText>(editSeed[t.lang]);
   const [errors, setErrors] = useState<
     Partial<Record<"title" | "body", string>>
   >({});
@@ -85,7 +87,8 @@ export function NotifyCustomersDialog({
         const found: typeof errors = {};
         for (const issue of parsed.error.issues) {
           const key = issue.path[0];
-          if (key === "title" || key === "body") found[key] ??= issue.message;
+          if (key === "title" || key === "body")
+            found[key] ??= t.maybe(issue.message);
         }
         setErrors(found);
         return;
@@ -99,9 +102,7 @@ export function NotifyCustomersDialog({
       toast.error(result.message);
       return;
     }
-    toast.success(
-      "Sent. Customers with notifications on will get it in a moment.",
-    );
+    toast.success(t("owner.notify.sent"));
     close(false);
   }
 
@@ -112,15 +113,17 @@ export function NotifyCustomersDialog({
           <DialogTitle>{heading}</DialogTitle>
           <DialogDescription>
             {editing
-              ? "Your text goes to everyone exactly as you write it."
-              : "Each customer gets it in their own language. It also appears in their Notifications list."}
+              ? t("owner.notify.yourText")
+              : t("owner.notify.ownLanguage")}
           </DialogDescription>
         </DialogHeader>
 
         {editing ? (
           <div className="flex flex-col gap-4">
             <div className="flex flex-wrap items-center gap-2 text-sm">
-              <span className="text-muted-foreground">Start from:</span>
+              <span className="text-muted-foreground">
+                {t("owner.notify.startFrom")}
+              </span>
               <Button
                 type="button"
                 size="sm"
@@ -139,7 +142,9 @@ export function NotifyCustomersDialog({
               </Button>
             </div>
             <Field data-invalid={!!errors.title}>
-              <FieldLabel htmlFor="notify-title">Title</FieldLabel>
+              <FieldLabel htmlFor="notify-title">
+                {t("owner.announce.title")}
+              </FieldLabel>
               <Input
                 id="notify-title"
                 value={draft.title}
@@ -150,7 +155,9 @@ export function NotifyCustomersDialog({
               <FieldError>{errors.title}</FieldError>
             </Field>
             <Field data-invalid={!!errors.body}>
-              <FieldLabel htmlFor="notify-body">Message</FieldLabel>
+              <FieldLabel htmlFor="notify-body">
+                {t("owner.announce.message")}
+              </FieldLabel>
               <Textarea
                 id="notify-body"
                 rows={4}
@@ -167,7 +174,9 @@ export function NotifyCustomersDialog({
             {previews.map((preview) => (
               <li key={preview.to} className="flex flex-col gap-2">
                 {previews.length > 1 && (
-                  <p className="text-sm font-medium">To: {preview.to}</p>
+                  <p className="text-sm font-medium">
+                    {t("owner.notify.to", { who: preview.to })}
+                  </p>
                 )}
                 {(["en", "ml"] as const).map((lang) => (
                   <div
@@ -195,17 +204,17 @@ export function NotifyCustomersDialog({
               disabled={sending}
             >
               <Undo2Icon aria-hidden />
-              Use auto text
+              {t("owner.notify.useAuto")}
             </Button>
           ) : (
             <Button
               type="button"
               variant="ghost"
-              onClick={() => startEditing("en")}
+              onClick={() => startEditing(t.lang)}
               disabled={sending}
             >
               <PencilIcon aria-hidden />
-              Edit text
+              {t("owner.notify.editText")}
             </Button>
           )}
           <div className="flex flex-col-reverse gap-2 sm:flex-row">
@@ -215,7 +224,7 @@ export function NotifyCustomersDialog({
               onClick={() => close(false)}
               disabled={sending}
             >
-              Not now
+              {t("owner.notify.notNow")}
             </Button>
             <Button type="button" onClick={send} disabled={sending}>
               {sending ? (
@@ -223,7 +232,7 @@ export function NotifyCustomersDialog({
               ) : (
                 <BellRingIcon aria-hidden />
               )}
-              Send notification
+              {t("owner.notify.send")}
             </Button>
           </div>
         </DialogFooter>

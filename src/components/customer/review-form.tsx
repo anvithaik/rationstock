@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { saveReview } from "@/actions/customer";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -31,6 +32,7 @@ export function ReviewForm({
     is_hidden: boolean;
   } | null;
 }) {
+  const t = useT();
   const router = useRouter();
   const form = useForm<ReviewInput>({
     resolver: zodResolver(reviewSchema),
@@ -47,7 +49,7 @@ export function ReviewForm({
       toast.error(result.message);
       return;
     }
-    toast.success(existing ? "Review updated." : "Thank you for your review!");
+    toast.success(existing ? t("review.updated") : t("review.thanks"));
     form.reset(values);
     router.refresh();
   }
@@ -63,8 +65,12 @@ export function ReviewForm({
         name="rating"
         render={({ field }) => (
           <FieldSet data-invalid={!!errors.rating}>
-            <FieldLegend variant="label">Your rating</FieldLegend>
-            <div className="flex gap-1" role="radiogroup" aria-label="Rating">
+            <FieldLegend variant="label">{t("review.yourRating")}</FieldLegend>
+            <div
+              className="flex gap-1"
+              role="radiogroup"
+              aria-label={t("review.rating")}
+            >
               {STARS.map((star) => {
                 const filled = star <= field.value;
                 return (
@@ -73,7 +79,10 @@ export function ReviewForm({
                     type="button"
                     role="radio"
                     aria-checked={field.value === star}
-                    aria-label={`${star} star${star === 1 ? "" : "s"}`}
+                    aria-label={t(
+                      star === 1 ? "review.starOne" : "review.starOther",
+                      { n: star },
+                    )}
                     onClick={() => field.onChange(star)}
                     className="flex size-11 items-center justify-center rounded-lg outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
                   >
@@ -95,7 +104,7 @@ export function ReviewForm({
         )}
       />
       <Field data-invalid={!!errors.comment}>
-        <FieldLabel htmlFor="review-comment">Comment (optional)</FieldLabel>
+        <FieldLabel htmlFor="review-comment">{t("review.comment")}</FieldLabel>
         <Textarea
           id="review-comment"
           rows={3}
@@ -107,7 +116,7 @@ export function ReviewForm({
       </Field>
       {existing?.is_hidden && (
         <p className="text-sm text-muted-foreground">
-          Your review is hidden by the admin, so other people don&apos;t see it.
+          {t("review.hiddenNote")}
         </p>
       )}
       <Button
@@ -116,7 +125,7 @@ export function ReviewForm({
         disabled={isSubmitting || (!!existing && !isDirty)}
       >
         {isSubmitting && <Loader2Icon className="animate-spin" aria-hidden />}
-        {existing ? "Update review" : "Submit review"}
+        {existing ? t("review.update") : t("review.submit")}
       </Button>
     </form>
   );

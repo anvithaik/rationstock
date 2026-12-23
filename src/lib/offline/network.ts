@@ -7,8 +7,8 @@
  * `true` only means "probably online", so the server call can still fail —
  * that case is already handled by each form's normal error message.
  */
-export const OFFLINE_SAVE_MESSAGE =
-  "No internet connection. Connect to the internet and try again — nothing was saved.";
+/** An i18n key (Phase 11): show it with t(OFFLINE_SAVE_MESSAGE). */
+export const OFFLINE_SAVE_MESSAGE = "owner.cardInfo.offlineSave";
 
 export function isOffline(): boolean {
   return typeof navigator !== "undefined" && navigator.onLine === false;

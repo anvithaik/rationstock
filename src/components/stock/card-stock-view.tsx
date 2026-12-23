@@ -1,3 +1,6 @@
+"use client";
+
+import { useT } from "@/components/i18n/language-provider";
 import { StockStatusChip } from "@/components/stock/stock-status-chip";
 import {
   CARD_TYPE_INFO,
@@ -5,6 +8,7 @@ import {
   type CardType,
   type Language,
 } from "@/lib/constants";
+import type { TKey } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 import { freshnessOf, updatedAgo, type Freshness } from "@/lib/utils/freshness";
 import type { StockStatus } from "@/lib/validations/stock";
@@ -22,10 +26,10 @@ export type CardStockCell = {
   updated_at: string;
 };
 
-const FRESHNESS_TEXT: Record<Freshness, string> = {
-  fresh: "",
-  aging: " · may have changed",
-  stale: " · Outdated — confirm at shop",
+const FRESHNESS_TEXT: Record<Freshness, TKey | null> = {
+  fresh: null,
+  aging: "stock.aging",
+  stale: "stock.stale",
 };
 
 /** Full class names (Tailwind only sees class names written out in full). */
@@ -40,13 +44,14 @@ const CARD_BORDER: Record<CardType, string> = {
  * Stock grouped by card type: "what can a PHH card holder get today?".
  * Used on /dashboard/card-stock and on the customer home page
  * (pass `cardTypes` to show only some cards).
+ * A client component (Phase 11) so its words follow the language switch.
  */
 export function CardStockView({
   items,
   cells,
   now,
   cardTypes = CARD_TYPES,
-  language = "en",
+  language,
   highlightCard = false,
   flashing,
   renderAction,
@@ -55,7 +60,7 @@ export function CardStockView({
   cells: CardStockCell[];
   now: Date;
   cardTypes?: readonly CardType[];
-  /** Which item name comes first. */
+  /** Which item name comes first. Default: the app's language. */
   language?: Language;
   /** Customer home: frame the section in the card's colour. */
   highlightCard?: boolean;
@@ -64,10 +69,12 @@ export function CardStockView({
   /** Extra control per row, e.g. "Report wrong info". */
   renderAction?: (cell: CardStockCell) => React.ReactNode;
 }) {
+  const t = useT();
+  const nameLang = language ?? t.lang;
   if (items.length === 0) {
     return (
       <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
-        No items yet.
+        {t("stock.noItems")}
       </p>
     );
   }
@@ -97,7 +104,8 @@ export function CardStockView({
               >
                 {cardType}
               </span>
-              {info.commonName} · {info.colourEn}
+              {info.commonName} ·{" "}
+              {t.lang === "ml" ? info.colourMl : info.colourEn}
             </h2>
             <ul className="divide-y">
               {items.map((item) => {
@@ -108,7 +116,7 @@ export function CardStockView({
                   ? freshnessOf(cell.updated_at, now)
                   : null;
                 const [first, second] =
-                  language === "ml"
+                  nameLang === "ml"
                     ? [item.name_ml, item.name_en]
                     : [item.name_en, item.name_ml];
                 return (
@@ -134,12 +142,13 @@ export function CardStockView({
                             freshness === "aging" && "text-amber-700",
                           )}
                         >
-                          {updatedAgo(cell.updated_at, now)}
-                          {FRESHNESS_TEXT[freshness]}
+                          {updatedAgo(cell.updated_at, now, t.lang)}
+                          {FRESHNESS_TEXT[freshness] &&
+                            t(FRESHNESS_TEXT[freshness])}
                         </span>
                       ) : (
                         <span className="text-xs text-muted-foreground">
-                          Not updated yet
+                          {t("stock.notUpdated")}
                         </span>
                       )}
                     </div>
@@ -147,7 +156,8 @@ export function CardStockView({
                       {cell?.quantity != null &&
                         cell.status !== "out_of_stock" && (
                           <span className="text-sm font-semibold tabular-nums">
-                            {cell.quantity} {cell.unit}
+                            {cell.quantity}{" "}
+                            {cell.unit && t.maybe(`units.${cell.unit}`)}
                           </span>
                         )}
                       {cell && (

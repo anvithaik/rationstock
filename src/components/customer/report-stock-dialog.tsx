@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { reportStock } from "@/actions/customer";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -37,6 +38,7 @@ export function ReportStockDialog({
   alreadyReported: boolean;
   onReported: (stockId: string) => void;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const form = useForm<StockReportInput>({
     resolver: zodResolver(stockReportSchema),
@@ -45,7 +47,11 @@ export function ReportStockDialog({
   const { errors, isSubmitting } = form.formState;
 
   if (alreadyReported) {
-    return <span className="text-xs text-muted-foreground">Reported</span>;
+    return (
+      <span className="text-xs text-muted-foreground">
+        {t("report.reported")}
+      </span>
+    );
   }
 
   async function onSubmit(values: StockReportInput) {
@@ -54,7 +60,7 @@ export function ReportStockDialog({
       form.setError("reason", { message: result.message });
       return;
     }
-    toast.success("Thank you. The report was sent.");
+    toast.success(t("report.sent"));
     setOpen(false);
     onReported(stockId);
   }
@@ -76,7 +82,7 @@ export function ReportStockDialog({
         }
       >
         <FlagIcon aria-hidden />
-        Report wrong info
+        {t("report.trigger")}
       </DialogTrigger>
       <DialogContent>
         <form
@@ -85,20 +91,18 @@ export function ReportStockDialog({
           className="flex flex-col gap-4"
         >
           <DialogHeader>
-            <DialogTitle>Report wrong info: {itemName}</DialogTitle>
-            <DialogDescription>
-              What did you find at the shop? The Super Admin reviews reports.
-            </DialogDescription>
+            <DialogTitle>{t("report.title", { item: itemName })}</DialogTitle>
+            <DialogDescription>{t("report.body")}</DialogDescription>
           </DialogHeader>
           <Field data-invalid={!!errors.reason}>
             <FieldLabel htmlFor={`report-${stockId}`}>
-              What is wrong?
+              {t("report.label")}
             </FieldLabel>
             <Textarea
               id={`report-${stockId}`}
               rows={3}
               maxLength={500}
-              placeholder="e.g. Shown as available, but the shop said it is over."
+              placeholder={t("report.placeholder")}
               aria-invalid={!!errors.reason}
               {...form.register("reason")}
             />
@@ -106,13 +110,13 @@ export function ReportStockDialog({
           </Field>
           <DialogFooter>
             <DialogClose render={<Button variant="outline" />}>
-              Cancel
+              {t("common.cancel")}
             </DialogClose>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && (
                 <Loader2Icon className="animate-spin" aria-hidden />
               )}
-              Send report
+              {t("report.send")}
             </Button>
           </DialogFooter>
         </form>

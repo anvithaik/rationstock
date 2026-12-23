@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { notifyHoliday } from "@/actions/announcements";
 import { addWorkingDay, updateWorkingDay } from "@/actions/holidays";
 import { NotifyCustomersDialog } from "@/components/dashboard/notify-customers-dialog";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -64,6 +65,7 @@ export function WorkingDayForm({
   existing,
   onDone,
 }: Props) {
+  const t = useT();
   const router = useRouter();
   const ids = useId();
   const [added, setAdded] = useState<SavedWorkingDay | null>(null);
@@ -88,7 +90,7 @@ export function WorkingDayForm({
   const { errors, isSubmitting } = form.formState;
 
   function checkDate(date: string) {
-    const problem = workingDayDateProblem(date, today, weeklyOff);
+    const problem = workingDayDateProblem(date, today, weeklyOff, t);
     if (problem) form.setError("date", { message: problem });
     else form.clearErrors("date");
     return problem;
@@ -103,7 +105,7 @@ export function WorkingDayForm({
         form.setError("date", { message: result.message });
         return;
       }
-      toast.success("Working day updated.");
+      toast.success(t("owner.workingDay.updated"));
       onDone?.();
       router.refresh();
       return;
@@ -114,9 +116,7 @@ export function WorkingDayForm({
       form.setError("date", { message: result.message });
       return;
     }
-    toast.success(
-      "Special working day added. Customers will see the shop open that day.",
-    );
+    toast.success(t("owner.workingDay.added"));
     setAdded({
       id: result.data.id,
       date: values.date,
@@ -148,8 +148,8 @@ export function WorkingDayForm({
           onOpenChange={(open) => {
             if (!open) setAdded(null);
           }}
-          heading="Tell customers the shop is open that day?"
-          previews={[{ to: "All card holders", text: autoText }]}
+          heading={t("owner.workingDay.tellTitle")}
+          previews={[{ to: t("owner.notify.allHolders"), text: autoText }]}
           editSeed={autoText}
           onSend={(custom) => notifyHoliday({ holidayId: added.id, custom })}
         />
@@ -161,7 +161,9 @@ export function WorkingDayForm({
       >
         <div className="grid gap-4 sm:grid-cols-3">
           <Field data-invalid={!!errors.date}>
-            <FieldLabel htmlFor={`${ids}-date`}>Date</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-date`}>
+              {t("owner.holidayForm.date")}
+            </FieldLabel>
             <Input
               id={`${ids}-date`}
               type="date"
@@ -175,7 +177,9 @@ export function WorkingDayForm({
             <FieldError errors={[errors.date]} />
           </Field>
           <Field data-invalid={!!errors.openingTime}>
-            <FieldLabel htmlFor={`${ids}-open`}>Opens at</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-open`}>
+              {t("owner.workingDay.opens")}
+            </FieldLabel>
             <Input
               id={`${ids}-open`}
               type="time"
@@ -185,7 +189,9 @@ export function WorkingDayForm({
             <FieldError errors={[errors.openingTime]} />
           </Field>
           <Field data-invalid={!!errors.closingTime}>
-            <FieldLabel htmlFor={`${ids}-close`}>Closes at</FieldLabel>
+            <FieldLabel htmlFor={`${ids}-close`}>
+              {t("owner.workingDay.closes")}
+            </FieldLabel>
             <Input
               id={`${ids}-close`}
               type="time"
@@ -196,10 +202,12 @@ export function WorkingDayForm({
           </Field>
         </div>
         <Field data-invalid={!!errors.reason}>
-          <FieldLabel htmlFor={`${ids}-reason`}>Reason (optional)</FieldLabel>
+          <FieldLabel htmlFor={`${ids}-reason`}>
+            {t("owner.holidayForm.reason")}
+          </FieldLabel>
           <Input
             id={`${ids}-reason`}
-            placeholder="e.g. Government order, Onam kit distribution"
+            placeholder={t("owner.workingDay.reasonPlaceholder")}
             maxLength={200}
             aria-invalid={!!errors.reason}
             {...form.register("reason")}
@@ -212,7 +220,7 @@ export function WorkingDayForm({
           ) : (
             <CalendarCheckIcon aria-hidden />
           )}
-          {existing ? "Save" : "Add working day"}
+          {existing ? t("common.save") : t("owner.workingDay.add")}
         </Button>
       </form>
     </>
@@ -225,18 +233,19 @@ export function WorkingDayEditDialog(
     existing: SavedWorkingDay;
   },
 ) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" />}>
         <PencilIcon aria-hidden />
-        Edit
+        {t("owner.holidayForm.edit")}
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Edit working day</DialogTitle>
+          <DialogTitle>{t("owner.workingDay.editTitle")}</DialogTitle>
           <DialogDescription>
-            Change the date or the timings. Customers see the change at once.
+            {t("owner.workingDay.editBody")}
           </DialogDescription>
         </DialogHeader>
         {/* Mounted only while open → starts from the saved values each time. */}

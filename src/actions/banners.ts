@@ -6,6 +6,8 @@ import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import { STORAGE_BUCKETS } from "@/lib/constants";
 import { requireMyApprovedShop } from "@/lib/data/shops";
+import { getT } from "@/lib/i18n/server";
+import type { T } from "@/lib/i18n/translate";
 import { createClient } from "@/lib/supabase/server";
 import { isBannerPath, storagePathFromPublicUrl } from "@/lib/utils/storage";
 import {
@@ -23,7 +25,8 @@ import {
  *   2. this action checks the file name and saves the banner row.
  */
 
-const LIMIT_MESSAGE = `You already have ${MAX_ACTIVE_BANNERS} active banners. Switch one off or delete one first.`;
+const limitMessage = (t: T) =>
+  t("owner.act.bannerLimit", { max: MAX_ACTIVE_BANNERS });
 
 function isLimitError(error: PostgrestError | null): boolean {
   return (
@@ -53,12 +56,13 @@ export async function createBanner(
   path: string,
   input: BannerDetailsInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = bannerDetailsSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Please check the form." };
+  if (!parsed.success) return { ok: false, message: t("common.checkForm") };
 
   const shop = await requireMyApprovedShop();
   if (!isBannerPath(path, shop.id)) {
-    return { ok: false, message: "Invalid image." };
+    return { ok: false, message: t("owner.act.invalidImage") };
   }
 
   const supabase = await createClient();
@@ -73,10 +77,10 @@ export async function createBanner(
   if (error) {
     // Don't leave an unused image in Storage.
     await removeImage(imageUrl);
-    if (isLimitError(error)) return { ok: false, message: LIMIT_MESSAGE };
+    if (isLimitError(error)) return { ok: false, message: limitMessage(t) };
     return {
       ok: false,
-      message: "Could not save the banner. Please try again.",
+      message: t("owner.act.bannerSaveFailed"),
     };
   }
   return { ok: true };
@@ -88,15 +92,16 @@ export async function updateBanner(
   input: BannerDetailsInput,
   newPath: string | null,
 ): Promise<ActionResult> {
+  const t = await getT();
   if (!z.uuid().safeParse(id).success) {
-    return { ok: false, message: "Invalid banner." };
+    return { ok: false, message: t("owner.act.invalidBanner") };
   }
   const parsed = bannerDetailsSchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Please check the form." };
+  if (!parsed.success) return { ok: false, message: t("common.checkForm") };
 
   const shop = await requireMyApprovedShop();
   if (newPath !== null && !isBannerPath(newPath, shop.id)) {
-    return { ok: false, message: "Invalid image." };
+    return { ok: false, message: t("owner.act.invalidImage") };
   }
 
   const supabase = await createClient();
@@ -106,7 +111,7 @@ export async function updateBanner(
     .eq("id", id)
     .eq("shop_id", shop.id)
     .maybeSingle();
-  if (!old) return { ok: false, message: "This banner was not found." };
+  if (!old) return { ok: false, message: t("owner.act.bannerNotFound") };
 
   const newUrl = newPath
     ? supabase.storage.from(STORAGE_BUCKETS.banners).getPublicUrl(newPath).data
@@ -121,10 +126,10 @@ export async function updateBanner(
 
   if (error) {
     await removeImage(newUrl);
-    if (isLimitError(error)) return { ok: false, message: LIMIT_MESSAGE };
+    if (isLimitError(error)) return { ok: false, message: limitMessage(t) };
     return {
       ok: false,
-      message: "Could not save the banner. Please try again.",
+      message: t("owner.act.bannerSaveFailed"),
     };
   }
   if (newUrl) await removeImage(old.image_url); // best effort
@@ -136,8 +141,9 @@ export async function setBannerActive(
   id: string,
   isActive: boolean,
 ): Promise<ActionResult> {
+  const t = await getT();
   if (!z.uuid().safeParse(id).success) {
-    return { ok: false, message: "Invalid banner." };
+    return { ok: false, message: t("owner.act.invalidBanner") };
   }
   const shop = await requireMyApprovedShop();
   const supabase = await createClient();
@@ -147,17 +153,17 @@ export async function setBannerActive(
     .eq("id", id)
     .eq("shop_id", shop.id)
     .select("id");
-  if (isLimitError(error)) return { ok: false, message: LIMIT_MESSAGE };
-  if (error)
-    return { ok: false, message: "Could not change it. Please try again." };
+  if (isLimitError(error)) return { ok: false, message: limitMessage(t) };
+  if (error) return { ok: false, message: t("owner.act.couldNotChange") };
   if (!data?.length)
-    return { ok: false, message: "This banner was not found." };
+    return { ok: false, message: t("owner.act.bannerNotFound") };
   return { ok: true };
 }
 
 export async function deleteBanner(id: string): Promise<ActionResult> {
+  const t = await getT();
   if (!z.uuid().safeParse(id).success) {
-    return { ok: false, message: "Invalid banner." };
+    return { ok: false, message: t("owner.act.invalidBanner") };
   }
   const shop = await requireMyApprovedShop();
   const supabase = await createClient();
@@ -167,8 +173,7 @@ export async function deleteBanner(id: string): Promise<ActionResult> {
     .eq("id", id)
     .eq("shop_id", shop.id)
     .select("image_url");
-  if (error)
-    return { ok: false, message: "Could not delete. Please try again." };
+  if (error) return { ok: false, message: t("owner.act.couldNotDelete") };
   await removeImage(data?.[0]?.image_url ?? null);
   return { ok: true };
 }

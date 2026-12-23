@@ -14,6 +14,7 @@ import { toast } from "sonner";
 
 import { saveBoardScan } from "@/actions/board";
 import { useAskToNotify } from "@/components/dashboard/notify-arrivals";
+import { useT } from "@/components/i18n/language-provider";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Input } from "@/components/ui/input";
@@ -94,6 +95,7 @@ export function BoardScan({
   defaultCardInfo: CardInfoEntryLike[];
   initialAiLeft: number;
 }) {
+  const t = useT();
   const router = useRouter();
   const askToNotify = useAskToNotify();
   const cameraInput = useRef<HTMLInputElement>(null);
@@ -107,6 +109,13 @@ export function BoardScan({
   const [saving, startSaving] = useTransition();
 
   const names = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  /** The item's name in the app's language. */
+  const nameOf = (itemId: string) => {
+    const item = names.get(itemId);
+    if (!item) return t("owner.scan.anItem");
+    return t.lang === "ml" ? item.name_ml : item.name_en;
+  };
+  const unitName = (unit: string) => t.maybe(`units.${unit}`);
 
   // Free the preview image's memory when it changes or the page closes.
   useEffect(() => {
@@ -127,7 +136,7 @@ export function BoardScan({
       setPhase({ name: "pick" });
     } catch (error) {
       toast.error(
-        error instanceof Error ? error.message : "Could not open the photo.",
+        t.maybe(error instanceof Error ? error.message : "owner.scan.cantOpen"),
       );
     }
   }
@@ -135,7 +144,7 @@ export function BoardScan({
   async function read() {
     if (!photo) return;
     if (isOffline()) {
-      toast.error("No internet connection. Reading the board needs internet.");
+      toast.error(t("owner.scan.needsNet"));
       return;
     }
     setPhase({ name: "reading" });
@@ -154,7 +163,7 @@ export function BoardScan({
       };
       if (typeof body.aiLeft === "number") setAiLeft(body.aiLeft);
       if (!response.ok || !body.reading) {
-        toast.error(body.message ?? "Couldn't read the photo.");
+        toast.error(t.maybe(body.message ?? "owner.scan.cantRead"));
         setPhase({ name: "pick" });
         return;
       }
@@ -174,7 +183,7 @@ export function BoardScan({
       setInfoRows(info.map((row) => ({ ...row, checked: true })));
       setPhase({ name: "preview", logId: body.logId ?? null });
     } catch {
-      toast.error("No connection. Please try again.");
+      toast.error(t("owner.scan.noConnection"));
       setPhase({ name: "pick" });
     }
   }
@@ -197,7 +206,10 @@ export function BoardScan({
       const quantity = parseQuantity(row.text);
       if (quantity === null || quantity === "invalid") {
         toast.error(
-          `Check the number for ${names.get(row.itemId)?.name_en ?? "an item"} (${row.cardType}).`,
+          t("owner.scan.checkNumber", {
+            item: nameOf(row.itemId),
+            card: row.cardType,
+          }),
         );
         return;
       }
@@ -219,12 +231,12 @@ export function BoardScan({
         priceText: r.priceText,
       }));
     if (stock.length + cardInfo.length === 0) {
-      toast.error("Tick at least one change to save.");
+      toast.error(t("owner.scan.tickOne"));
       return;
     }
 
     if (isOffline()) {
-      toast.error(OFFLINE_SAVE_MESSAGE);
+      toast.error(t(OFFLINE_SAVE_MESSAGE));
       return;
     }
     startSaving(async () => {
@@ -237,7 +249,7 @@ export function BoardScan({
         toast.error(result.message);
         return;
       }
-      toast.success("Saved from the board photo.");
+      toast.success(t("owner.scan.saved"));
       reset();
       askToNotify(result.data.arrivals);
       router.refresh();
@@ -250,13 +262,11 @@ export function BoardScan({
     return (
       <div className="flex max-w-xl flex-col gap-4">
         <ol className="list-inside list-decimal text-sm text-muted-foreground">
-          <li>Take a clear photo of your board, straight on, in good light.</li>
-          <li>AI reads the stock and card info tables.</li>
-          <li>Check the changes, fix any mistake, then save.</li>
+          <li>{t("owner.scan.step1")}</li>
+          <li>{t("owner.scan.step2")}</li>
+          <li>{t("owner.scan.step3")}</li>
         </ol>
-        <p className="text-sm">
-          A number = stock now · “–” = out of stock · an empty box = no change.
-        </p>
+        <p className="text-sm">{t("owner.scan.legend")}</p>
 
         {/* Two inputs (user's report, 2026-12-12: one plain input opened
             only the gallery on their phone). capture="environment" opens
@@ -291,7 +301,7 @@ export function BoardScan({
           // eslint-disable-next-line @next/next/no-img-element -- local preview (blob URL)
           <img
             src={photoUrl}
-            alt="Your board photo"
+            alt={t("owner.scan.photoAlt")}
             className="max-h-80 w-full rounded-xl border object-contain"
           />
         ) : (
@@ -302,7 +312,7 @@ export function BoardScan({
               className="flex h-36 flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-primary/50 font-medium text-primary"
             >
               <CameraIcon className="size-8" aria-hidden />
-              Take photo
+              {t("owner.scan.takePhoto")}
             </button>
             <button
               type="button"
@@ -310,7 +320,7 @@ export function BoardScan({
               className="flex h-36 flex-col items-center justify-center gap-2 rounded-xl border border-dashed text-muted-foreground"
             >
               <ImageIcon className="size-8" aria-hidden />
-              Choose from gallery
+              {t("owner.scan.gallery")}
             </button>
           </div>
         )}
@@ -324,7 +334,7 @@ export function BoardScan({
                 disabled={reading}
               >
                 <CameraIcon aria-hidden />
-                Retake
+                {t("owner.scan.retake")}
               </Button>
               <Button
                 variant="outline"
@@ -332,7 +342,7 @@ export function BoardScan({
                 disabled={reading}
               >
                 <ImageIcon aria-hidden />
-                Gallery
+                {t("owner.scan.galleryShort")}
               </Button>
             </>
           )}
@@ -342,13 +352,13 @@ export function BoardScan({
             ) : (
               <ScanTextIcon aria-hidden />
             )}
-            {reading ? "Reading the board…" : "Read the board"}
+            {reading ? t("owner.scan.reading") : t("owner.scan.read")}
           </Button>
         </div>
         <p className="text-xs text-muted-foreground">
           {aiLeft > 0
-            ? `AI reads left today: ${aiLeft} (shared with Voice update). The photo is not saved.`
-            : "Today's AI limit is used up. Please update the stock by hand."}
+            ? t("owner.scan.aiLeft", { n: aiLeft })
+            : t("owner.scan.aiUsedUp")}
         </p>
       </div>
     );
@@ -364,22 +374,23 @@ export function BoardScan({
     <div className="flex flex-col gap-5">
       {nothing ? (
         <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
-          Nothing new on the board: it matches the app, or the photo was not
-          clear. Try a clearer photo if something is missing.
+          {t("owner.scan.nothingNew")}
         </p>
       ) : (
         <p className="text-sm text-muted-foreground">
-          Only changes are shown. Untick anything the AI read wrongly, or fix
-          the number.
+          {t("owner.scan.onlyChanges")}
         </p>
       )}
 
       {stockRows.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-semibold">Stock ({stockRows.length})</h2>
+          <h2 className="font-semibold">
+            {t("owner.scan.stock", { n: stockRows.length })}
+          </h2>
           <ul className="divide-y rounded-xl border bg-card">
             {stockRows.map((row, index) => {
-              const item = names.get(row.itemId);
+              const name = nameOf(row.itemId);
+              const vars = { item: name, card: row.cardType };
               const quantity = parseQuantity(row.text);
               const status =
                 typeof quantity === "number"
@@ -397,7 +408,7 @@ export function BoardScan({
                   <Checkbox
                     id={id}
                     checked={row.checked}
-                    aria-label={`Save ${item?.name_en} ${row.cardType}`}
+                    aria-label={t("owner.scan.saveRow", vars)}
                     onCheckedChange={(on) =>
                       setStockRows((rows) =>
                         rows.map((r, i) =>
@@ -408,14 +419,14 @@ export function BoardScan({
                   />
                   <div className="min-w-0 flex-1">
                     <label htmlFor={id} className="block font-medium">
-                      {item?.name_en}
+                      {name}
                     </label>
                     <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                       <CardDot card={row.cardType} />
-                      Now:{" "}
+                      {t("owner.scan.now")}{" "}
                       {row.before
-                        ? `${row.before.quantity ?? "–"} ${row.unit} · ${STOCK_STATUS_LABELS[row.before.status]}`
-                        : "not set"}
+                        ? `${row.before.quantity ?? "–"} ${unitName(row.unit)} · ${t(STOCK_STATUS_LABELS[row.before.status])}`
+                        : t("owner.scan.notSet")}
                     </span>
                   </div>
                   <div className="flex flex-col items-end gap-1">
@@ -423,7 +434,7 @@ export function BoardScan({
                       <Input
                         inputMode="decimal"
                         className="w-24 text-right"
-                        aria-label={`New ${item?.name_en} ${row.cardType} quantity`}
+                        aria-label={t("owner.scan.newQty", vars)}
                         value={row.text}
                         disabled={!row.checked}
                         onChange={(e) =>
@@ -434,7 +445,7 @@ export function BoardScan({
                           )
                         }
                       />
-                      <span className="text-sm">{row.unit}</span>
+                      <span className="text-sm">{unitName(row.unit)}</span>
                     </div>
                     <span
                       className={cn(
@@ -445,8 +456,8 @@ export function BoardScan({
                       )}
                     >
                       {quantity === "invalid" || quantity === null
-                        ? "Enter a number"
-                        : STOCK_STATUS_LABELS[status]}
+                        ? t("owner.scan.enterNumber")
+                        : t(STOCK_STATUS_LABELS[status])}
                     </span>
                   </div>
                 </li>
@@ -458,10 +469,13 @@ export function BoardScan({
 
       {infoRows.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="font-semibold">Card info ({infoRows.length})</h2>
+          <h2 className="font-semibold">
+            {t("owner.scan.cardInfo", { n: infoRows.length })}
+          </h2>
           <ul className="divide-y rounded-xl border bg-card">
             {infoRows.map((row, index) => {
-              const item = names.get(row.itemId);
+              const name = nameOf(row.itemId);
+              const vars = { item: name, card: row.cardType };
               const id = `scan-info-${row.key}`;
               const update = (patch: Partial<InfoEdit>) =>
                 setInfoRows((rows) =>
@@ -479,26 +493,26 @@ export function BoardScan({
                     id={id}
                     className="mt-1"
                     checked={row.checked}
-                    aria-label={`Save card info ${item?.name_en} ${row.cardType}`}
+                    aria-label={t("owner.scan.saveInfo", vars)}
                     onCheckedChange={(on) => update({ checked: on === true })}
                   />
                   <div className="flex min-w-0 flex-1 flex-col gap-2">
                     <div>
                       <label htmlFor={id} className="block font-medium">
-                        {item?.name_en}
+                        {name}
                       </label>
                       <span className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                         <CardDot card={row.cardType} />
-                        Now:{" "}
+                        {t("owner.scan.now")}{" "}
                         {[row.before.quantityText, row.before.priceText]
                           .filter(Boolean)
-                          .join(" · ") || "nothing"}
+                          .join(" · ") || t("owner.scan.nothing")}
                       </span>
                     </div>
                     <div className="grid grid-cols-2 gap-2">
                       <Input
-                        aria-label={`${item?.name_en} ${row.cardType} this month`}
-                        placeholder="This month"
+                        aria-label={t("owner.cardInfo.qtyAria", vars)}
+                        placeholder={t("owner.cardInfo.thisMonth")}
                         value={row.quantityText}
                         disabled={!row.checked}
                         maxLength={100}
@@ -507,8 +521,8 @@ export function BoardScan({
                         }
                       />
                       <Input
-                        aria-label={`${item?.name_en} ${row.cardType} rate`}
-                        placeholder="Rate"
+                        aria-label={t("owner.cardInfo.rateAria", vars)}
+                        placeholder={t("owner.cardInfo.rate")}
                         value={row.priceText}
                         disabled={!row.checked}
                         maxLength={50}
@@ -527,18 +541,18 @@ export function BoardScan({
         {!nothing && (
           <Button onClick={save} disabled={saving || ticked === 0}>
             {saving && <Loader2Icon className="animate-spin" aria-hidden />}
-            Confirm &amp; Save ({ticked})
+            {t("owner.scan.confirm", { n: ticked })}
           </Button>
         )}
         <Button variant="outline" onClick={reset} disabled={saving}>
           <RotateCcwIcon aria-hidden />
-          Scan another photo
+          {t("owner.scan.another")}
         </Button>
         <Link
           href="/dashboard/stock"
           className={buttonVariants({ variant: "ghost" })}
         >
-          Back to stock
+          {t("owner.scan.back")}
         </Link>
       </div>
     </div>

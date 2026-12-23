@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { BellRing, Mic, Store } from "lucide-react";
 
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { BrandMark } from "@/components/shared/brand-logo";
 import { buttonVariants } from "@/components/ui/button";
 import {
@@ -11,12 +12,20 @@ import {
   CARD_TYPE_INFO,
   cardTypeLabel,
 } from "@/lib/constants";
+import { getT } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 
-/** Public landing page (static — no login needed). */
-export default function LandingPage() {
+/**
+ * Public landing page (no login needed). Both taglines stay (the brand
+ * line is bilingual); everything else follows the language switch.
+ */
+export default async function LandingPage() {
+  const t = await getT();
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-10 px-4 py-12">
+      <div className="-mt-8 -mb-4 flex justify-end">
+        <LanguageToggle />
+      </div>
       <section className="flex flex-col gap-4 text-center">
         <BrandMark className="mx-auto size-24" />
         <h1 className="text-4xl font-bold tracking-tight text-primary">
@@ -26,35 +35,38 @@ export default function LandingPage() {
         <p lang="ml" className="text-lg text-muted-foreground">
           {APP_TAGLINE_ML}
         </p>
-        <p className="text-muted-foreground">
-          See whether your ration shop is open and which stock has arrived for
-          your card type — before you walk there.
-        </p>
+        <p className="text-muted-foreground">{t("landing.intro")}</p>
         <div className="flex justify-center">
           <Link href="/login" className={cn(buttonVariants({ size: "lg" }))}>
-            Get started
+            {t("landing.getStarted")}
           </Link>
         </div>
       </section>
 
       <section aria-labelledby="features" className="grid gap-4 sm:grid-cols-3">
         <h2 id="features" className="sr-only">
-          Features
+          {t("landing.features")}
         </h2>
-        <Feature icon={<Store aria-hidden />} title="Live shop status">
-          Open, lunch break, closed or holiday — at a glance.
+        <Feature
+          icon={<Store aria-hidden />}
+          title={t("landing.liveStatusTitle")}
+        >
+          {t("landing.liveStatusBody")}
         </Feature>
-        <Feature icon={<Mic aria-hidden />} title="Voice stock updates">
-          Shop owners update stock by speaking Malayalam or English.
+        <Feature icon={<Mic aria-hidden />} title={t("landing.voiceTitle")}>
+          {t("landing.voiceBody")}
         </Feature>
-        <Feature icon={<BellRing aria-hidden />} title="Stock alerts">
-          Get a notification when stock arrives at your shop.
+        <Feature
+          icon={<BellRing aria-hidden />}
+          title={t("landing.alertsTitle")}
+        >
+          {t("landing.alertsBody")}
         </Feature>
       </section>
 
       <section aria-labelledby="cards" className="flex flex-col gap-3">
         <h2 id="cards" className="text-center text-lg font-semibold">
-          For every ration card
+          {t("landing.everyCard")}
         </h2>
         <ul className="flex flex-wrap justify-center gap-2">
           {CARD_TYPES.map((code) => (
@@ -65,7 +77,7 @@ export default function LandingPage() {
                 CARD_TYPE_INFO[code].badgeClass,
               )}
             >
-              {cardTypeLabel(code)}
+              {cardTypeLabel(code, t.lang)}
             </li>
           ))}
         </ul>

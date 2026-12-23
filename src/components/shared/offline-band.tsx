@@ -2,6 +2,7 @@
 
 import { WifiOffIcon } from "lucide-react";
 
+import { useT } from "@/components/i18n/language-provider";
 import { useOnline } from "@/hooks/use-online";
 
 /**
@@ -10,6 +11,7 @@ import { useOnline } from "@/hooks/use-online";
  * The page itself is NOT reloaded on reconnect, so nothing typed is lost.
  */
 export function OfflineBand() {
+  const t = useT();
   const online = useOnline();
   if (online) return null;
 
@@ -19,7 +21,7 @@ export function OfflineBand() {
       className="flex items-center justify-center gap-2 bg-stock-low px-4 py-1.5 text-sm font-medium text-black"
     >
       <WifiOffIcon className="size-4" aria-hidden />
-      You are offline — what you see may be old. Saving needs internet.
+      {t("offline.band")}
     </div>
   );
 }

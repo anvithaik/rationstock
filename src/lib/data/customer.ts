@@ -10,6 +10,7 @@ import {
 } from "@/lib/auth/session";
 import type { CardType } from "@/lib/constants";
 import { currentTime, todayIST } from "@/lib/data/stock";
+import type { T } from "@/lib/i18n/translate";
 import { countUnread } from "@/lib/notifications/unread";
 import { createClient } from "@/lib/supabase/server";
 import { pickCardInfo } from "@/lib/validations/card-info";
@@ -65,6 +66,8 @@ export async function getSelectableShops(params: {
   lat: number | null;
   lng: number | null;
   district: string | null;
+  /** The visitor's language, for the open/closed badge (Phase 11). */
+  t?: T;
 }): Promise<{
   shops: ShopOption[];
   mode: "search" | "nearby" | "district";
@@ -140,6 +143,7 @@ export async function getSelectableShops(params: {
         (holidays ?? []).filter((h) => h.shop_id === shop.id),
         now,
       ),
+      params.t,
     ),
   }));
   if (mode === "nearby") {

@@ -37,7 +37,7 @@ export async function compressImage(
   { maxWidth = 1200, targetBytes = 300 * 1024 } = {},
 ): Promise<CompressedImage> {
   if (!file.type.startsWith("image/")) {
-    throw new Error("Please choose a photo (JPG, PNG or WebP).");
+    throw new Error("owner.image.notPhoto"); // i18n keys (Phase 11)
   }
 
   // "from-image" respects the phone's rotation info, so photos aren't sideways.
@@ -50,7 +50,7 @@ export async function compressImage(
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d");
-  if (!context) throw new Error("Could not process the photo.");
+  if (!context) throw new Error("owner.image.process");
   context.drawImage(bitmap, 0, 0, width, height);
   bitmap.close();
 
@@ -67,9 +67,9 @@ export async function compressImage(
     if (blob && blob.size <= targetBytes) break;
   }
 
-  if (!blob) throw new Error("Could not process the photo.");
+  if (!blob) throw new Error("owner.image.process");
   if (blob.size > MAX_UPLOAD_BYTES) {
-    throw new Error("This photo is too large. Please choose another one.");
+    throw new Error("owner.image.tooLarge");
   }
 
   return {

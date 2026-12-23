@@ -1,14 +1,13 @@
 import { NextResponse } from "next/server";
 
 import { getCurrentUser } from "@/lib/auth/session";
+import { getT } from "@/lib/i18n/server";
 import { getMyShop } from "@/lib/data/shops";
 import { todayIST } from "@/lib/data/stock";
 import { aiCallsLeftToday, getVoiceItems } from "@/lib/data/voice";
 import { createClient } from "@/lib/supabase/server";
 import { voiceParseRequestSchema } from "@/lib/validations/voice";
 import { parseWithGemini } from "@/lib/voice/gemini";
-
-const BUSY = "AI is busy, please check the fields manually.";
 
 /**
  * POST /api/voice/parse — the AI fallback (spec 8.3).
@@ -18,25 +17,39 @@ const BUSY = "AI is busy, please check the fields manually.";
  * fields by hand.
  */
 export async function POST(request: Request) {
+  const t = await getT();
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ message: "Please log in." }, { status: 401 });
+    return NextResponse.json(
+      { message: t("owner.api.pleaseLogin") },
+      { status: 401 },
+    );
   }
   const shop = user.role === "shop_admin" ? await getMyShop(user.id) : null;
   if (!shop || shop.status !== "approved") {
-    return NextResponse.json({ message: "Not allowed." }, { status: 403 });
+    return NextResponse.json(
+      { message: t("owner.api.notAllowed") },
+      { status: 403 },
+    );
   }
 
   let body: unknown;
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ message: "Invalid request." }, { status: 400 });
+    return NextResponse.json(
+      { message: t("owner.api.invalidRequest") },
+      { status: 400 },
+    );
   }
   const parsed = voiceParseRequestSchema.safeParse(body);
   if (!parsed.success) {
     return NextResponse.json(
-      { message: parsed.error.issues[0]?.message ?? "Invalid request." },
+      {
+        message: t.maybe(
+          parsed.error.issues[0]?.message ?? "owner.api.invalidRequest",
+        ),
+      },
       { status: 400 },
     );
   }
@@ -44,8 +57,7 @@ export async function POST(request: Request) {
   if ((await aiCallsLeftToday(shop.id)) <= 0) {
     return NextResponse.json(
       {
-        message:
-          "Today's AI limit for your shop is used up. Please check the fields manually.",
+        message: t("owner.api.voiceLimit"),
       },
       { status: 429 },
     );
@@ -77,7 +89,10 @@ export async function POST(request: Request) {
 
   const aiLeft = await aiCallsLeftToday(shop.id);
   if (!outcome.ok) {
-    return NextResponse.json({ message: BUSY, aiLeft }, { status: 503 });
+    return NextResponse.json(
+      { message: t("owner.voice.aiBusy"), aiLeft },
+      { status: 503 },
+    );
   }
   return NextResponse.json({
     updates: outcome.updates,

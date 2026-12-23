@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import type { ActionResult } from "@/lib/action-result";
 import { requireMyApprovedShop } from "@/lib/data/shops";
 import { writeStockRows, type StockSaveResult } from "@/lib/data/stock-write";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { specialNoteSchema, type StockRowInput } from "@/lib/validations/stock";
 
@@ -13,11 +14,14 @@ import { specialNoteSchema, type StockRowInput } from "@/lib/validations/stock";
  * customers next to the item. Empty = no note.
  */
 export async function saveSpecialNote(note: string): Promise<ActionResult> {
+  const t = await getT();
   const parsed = specialNoteSchema.safeParse(note);
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Please check the text.",
+      message: t.maybe(
+        parsed.error.issues[0]?.message ?? "owner.act.checkText",
+      ),
     };
   }
   const shop = await requireMyApprovedShop();
@@ -26,7 +30,7 @@ export async function saveSpecialNote(note: string): Promise<ActionResult> {
     .from("shops")
     .update({ special_distribution_note: parsed.data || null })
     .eq("id", shop.id);
-  if (error) return { ok: false, message: "Couldn't save. Please try again." };
+  if (error) return { ok: false, message: t("common.couldNotSave") };
   revalidatePath("/dashboard/stock");
   return { ok: true };
 }

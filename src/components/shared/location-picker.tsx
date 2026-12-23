@@ -4,6 +4,7 @@ import { LocateFixedIcon, Loader2Icon } from "lucide-react";
 import dynamic from "next/dynamic";
 import { useState } from "react";
 
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCurrentLocation, type LatLng } from "@/hooks/use-current-location";
@@ -27,6 +28,7 @@ export function LocationPicker({
   onChange: (value: LatLng) => void;
   invalid?: boolean;
 }) {
+  const t = useT();
   const { state, locate } = useCurrentLocation();
   // Bumped after a GPS fix so the map moves to it.
   const [focusKey, setFocusKey] = useState(0);
@@ -53,21 +55,22 @@ export function LocationPicker({
         ) : (
           <LocateFixedIcon aria-hidden />
         )}
-        Use current location
+        {t("owner.picker.useCurrent")}
       </Button>
       {state.status === "error" && (
         <p className="text-sm text-destructive" role="alert">
           {state.message}
         </p>
       )}
-      <p className="text-sm text-muted-foreground">
-        Or tap the shop&apos;s place on the map.
-      </p>
+      <p className="text-sm text-muted-foreground">{t("owner.picker.orTap")}</p>
       <LocationMap value={value} onChange={onChange} focusKey={focusKey} />
       <p className="text-sm text-muted-foreground" aria-live="polite">
         {value
-          ? `Selected: ${value.lat.toFixed(5)}, ${value.lng.toFixed(5)}`
-          : "No location selected yet."}
+          ? t("owner.picker.selected", {
+              lat: value.lat.toFixed(5),
+              lng: value.lng.toFixed(5),
+            })
+          : t("owner.picker.none")}
       </p>
     </div>
   );

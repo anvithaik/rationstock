@@ -1,4 +1,4 @@
-import { WEEK_DAYS } from "@/lib/validations/shop";
+import { createT, type T } from "@/lib/i18n/translate";
 import { weekdayOf } from "@/lib/validations/stock";
 
 /**
@@ -10,18 +10,20 @@ import { weekdayOf } from "@/lib/validations/stock";
  *    government made a working day) — other days are working days already.
  */
 
-const dayName = (date: string) => WEEK_DAYS[weekdayOf(date)]?.name ?? "This";
+const EN = createT("en");
+const dayName = (date: string, t: T) => t.maybe(`days.${weekdayOf(date)}`);
 
 /** Error message for a holiday date, or null if it's fine. */
 export function holidayDateProblem(
   date: string,
   today: string,
   weeklyOff: readonly number[],
+  t: T = EN,
 ): string | null {
   if (!date) return null;
-  if (date < today) return "Choose today or a future date.";
+  if (date < today) return t("owner.holidayForm.futureDate");
   if (weeklyOff.includes(weekdayOf(date))) {
-    return `${dayName(date)} is already your weekly off. No need to add it.`;
+    return t("owner.holidayForm.alreadyOff", { day: dayName(date, t) });
   }
   return null;
 }
@@ -31,11 +33,12 @@ export function workingDayDateProblem(
   date: string,
   today: string,
   weeklyOff: readonly number[],
+  t: T = EN,
 ): string | null {
   if (!date) return null;
-  if (date < today) return "Choose today or a future date.";
+  if (date < today) return t("owner.holidayForm.futureDate");
   if (!weeklyOff.includes(weekdayOf(date))) {
-    return `${dayName(date)} is already a working day. Choose one of your weekly off days.`;
+    return t("owner.holidayForm.alreadyWorking", { day: dayName(date, t) });
   }
   return null;
 }

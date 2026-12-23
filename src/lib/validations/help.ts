@@ -17,7 +17,7 @@ const optionalPhone = z
   .string()
   .trim()
   .refine((v) => v === "" || PHONE_REGEX.test(v), {
-    error: "Enter a valid phone number (digits, spaces or dashes)",
+    error: "owner.valid.phoneDigits",
   });
 
 export const helpContactsSchema = z.object({
@@ -112,9 +112,7 @@ export const complaintSchema = z.object({
   message: z
     .string()
     .trim()
-    .min(5, { error: "Write your complaint (at least 5 letters)" })
-    .max(COMPLAINT_MAX, {
-      error: `Keep it under ${COMPLAINT_MAX} characters`,
-    }),
+    .min(5, { error: "validation.complaintMin" }) // i18n keys
+    .max(COMPLAINT_MAX, { error: "validation.max500" }),
 });
 export type ComplaintInput = z.input<typeof complaintSchema>;

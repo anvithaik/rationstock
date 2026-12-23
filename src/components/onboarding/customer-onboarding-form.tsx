@@ -8,6 +8,10 @@ import { toast } from "sonner";
 
 import { updateCustomerProfile } from "@/actions/customer";
 import { saveCustomerProfile } from "@/actions/onboarding";
+import {
+  notifyLanguageChange,
+  useT,
+} from "@/components/i18n/language-provider";
 import { CardTypePicker } from "@/components/onboarding/card-type-picker";
 import { NativeSelect } from "@/components/shared/native-select";
 import { Button } from "@/components/ui/button";
@@ -43,6 +47,7 @@ export function CustomerOnboardingForm({
   /** "profile": the /profile page — save in place instead of moving on. */
   mode?: "onboarding" | "profile";
 }) {
+  const t = useT();
   const router = useRouter();
   const form = useForm<
     CustomerOnboardingInput,
@@ -56,7 +61,7 @@ export function CustomerOnboardingForm({
       phone: "",
       lat: null,
       lng: null,
-      preferredLanguage: "en",
+      preferredLanguage: t.lang,
       ...defaultValues,
     },
   });
@@ -87,8 +92,10 @@ export function CustomerOnboardingForm({
         toast.error(result.message);
         return;
       }
-      toast.success("Profile saved.");
+      toast.success(t("profile.saved"));
       form.reset(values);
+      // The action also saved the language cookie: switch the screen now.
+      notifyLanguageChange();
       router.refresh();
       return;
     }
@@ -101,11 +108,8 @@ export function CustomerOnboardingForm({
     <form onSubmit={form.handleSubmit(onSubmit)} noValidate>
       <FieldGroup>
         <FieldSet>
-          <FieldLegend>Your ration card</FieldLegend>
-          <FieldDescription>
-            Pick the colour of your ration card. You&apos;ll see the stock for
-            this card first.
-          </FieldDescription>
+          <FieldLegend>{t("onboarding.yourCard")}</FieldLegend>
+          <FieldDescription>{t("onboarding.cardHelp")}</FieldDescription>
           <Controller
             control={form.control}
             name="cardType"
@@ -123,13 +127,13 @@ export function CustomerOnboardingForm({
         </FieldSet>
 
         <Field data-invalid={!!errors.district}>
-          <FieldLabel htmlFor="district">District</FieldLabel>
+          <FieldLabel htmlFor="district">{t("onboarding.district")}</FieldLabel>
           <NativeSelect
             id="district"
             aria-invalid={!!errors.district}
             {...form.register("district")}
           >
-            <option value="">Choose your district</option>
+            <option value="">{t("onboarding.chooseDistrict")}</option>
             {KERALA_DISTRICTS.map((district) => (
               <option key={district} value={district}>
                 {district}
@@ -140,10 +144,10 @@ export function CustomerOnboardingForm({
         </Field>
 
         <Field data-invalid={!!errors.place}>
-          <FieldLabel htmlFor="place">Place</FieldLabel>
+          <FieldLabel htmlFor="place">{t("onboarding.place")}</FieldLabel>
           <Input
             id="place"
-            placeholder="Town or village"
+            placeholder={t("onboarding.placePlaceholder")}
             autoComplete="address-level2"
             aria-invalid={!!errors.place}
             {...form.register("place")}
@@ -152,20 +156,20 @@ export function CustomerOnboardingForm({
         </Field>
 
         <Field>
-          <FieldLabel>Location (optional)</FieldLabel>
-          <FieldDescription>
-            Helps us show the ration shops nearest to you.
-          </FieldDescription>
+          <FieldLabel>{t("onboarding.location")}</FieldLabel>
+          <FieldDescription>{t("onboarding.locationHelp")}</FieldDescription>
           {hasLocation ? (
             <div className="flex items-center gap-2 rounded-lg border p-3">
               <MapPinIcon className="size-5 text-primary" aria-hidden />
-              <span className="flex-1 text-sm">Location added</span>
+              <span className="flex-1 text-sm">
+                {t("onboarding.locationAdded")}
+              </span>
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
                 onClick={removeLocation}
-                aria-label="Remove location"
+                aria-label={t("onboarding.removeLocation")}
               >
                 <XIcon />
               </Button>
@@ -182,7 +186,7 @@ export function CustomerOnboardingForm({
               ) : (
                 <LocateFixedIcon aria-hidden />
               )}
-              Use my current location
+              {t("onboarding.useLocation")}
             </Button>
           )}
           {gps.status === "error" && (
@@ -194,14 +198,14 @@ export function CustomerOnboardingForm({
         </Field>
 
         <Field data-invalid={!!errors.phone}>
-          <FieldLabel htmlFor="phone">Mobile number (optional)</FieldLabel>
+          <FieldLabel htmlFor="phone">{t("onboarding.mobile")}</FieldLabel>
           <Input
             id="phone"
             type="tel"
             inputMode="numeric"
             autoComplete="tel-national"
             maxLength={10}
-            placeholder="10-digit mobile number"
+            placeholder={t("onboarding.mobilePlaceholder")}
             aria-invalid={!!errors.phone}
             {...form.register("phone")}
           />
@@ -209,14 +213,14 @@ export function CustomerOnboardingForm({
         </Field>
 
         <FieldSet>
-          <FieldLegend variant="label">Language</FieldLegend>
+          <FieldLegend variant="label">{t("language.label")}</FieldLegend>
           <Controller
             control={form.control}
             name="preferredLanguage"
             render={({ field }) => (
               <div
                 role="radiogroup"
-                aria-label="Language"
+                aria-label={t("language.label")}
                 className="grid grid-cols-2 gap-3"
               >
                 {LANGUAGE_OPTIONS.map((option) => (
@@ -237,22 +241,19 @@ export function CustomerOnboardingForm({
                       checked={field.value === option.value}
                       onChange={() => field.onChange(option.value)}
                     />
-                    {option.label}
+                    <span lang={option.value}>{option.label}</span>
                   </label>
                 ))}
               </div>
             )}
           />
-          <FieldDescription>
-            Full Malayalam screens are added in a later update.
-          </FieldDescription>
         </FieldSet>
 
         <Button type="submit" size="lg" disabled={isSubmitting}>
           {isSubmitting && <Loader2Icon className="animate-spin" aria-hidden />}
           {mode === "profile"
-            ? "Save changes"
-            : "Save and choose my ration shop"}
+            ? t("onboarding.saveChanges")
+            : t("onboarding.saveAndChoose")}
         </Button>
       </FieldGroup>
     </form>

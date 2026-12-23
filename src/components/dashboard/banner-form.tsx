@@ -8,6 +8,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { createBanner, updateBanner } from "@/actions/banners";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -53,6 +54,7 @@ export function BannerForm({
   banner?: EditableBanner;
   onDone?: () => void;
 }) {
+  const t = useT();
   const router = useRouter();
   const ids = useId();
   const [image, setImage] = useState<CompressedImage | null>(null);
@@ -99,7 +101,7 @@ export function BannerForm({
     } catch (error) {
       event.target.value = "";
       setImageError(
-        error instanceof Error ? error.message : "Could not use this image.",
+        t.maybe(error instanceof Error ? error.message : "owner.image.cantUse"),
       );
     } finally {
       setImageBusy(false);
@@ -122,17 +124,19 @@ export function BannerForm({
 
   async function onSubmit(values: BannerDetailsInput) {
     if (!banner && !image) {
-      setImageError("Choose an image for the banner.");
+      setImageError(t("owner.bannerForm.chooseImage"));
       return;
     }
     if (!banner && values.endDate && values.endDate < today) {
-      form.setError("endDate", { message: "The end date has already passed" });
+      form.setError("endDate", {
+        message: t("owner.bannerForm.endPassed"),
+      });
       return;
     }
 
     const path = image ? await upload() : null;
     if (image && !path) {
-      toast.error("The image could not be uploaded. Please try again.");
+      toast.error(t("owner.image.uploadFailed"));
       return;
     }
 
@@ -144,7 +148,9 @@ export function BannerForm({
       return;
     }
 
-    toast.success(banner ? "Banner updated." : "Banner added.");
+    toast.success(
+      banner ? t("owner.bannerForm.updated") : t("owner.bannerForm.added"),
+    );
     if (!banner) {
       form.reset(defaults);
       setImage(null);
@@ -164,13 +170,15 @@ export function BannerForm({
       className="flex flex-col gap-4"
     >
       <Field data-invalid={!!imageError}>
-        <FieldLabel htmlFor={`${ids}-image`}>Image</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-image`}>
+          {t("owner.bannerForm.image")}
+        </FieldLabel>
         <div className="flex aspect-[2/1] w-full items-center justify-center overflow-hidden rounded-xl border bg-muted">
           {shownImage ? (
             // eslint-disable-next-line @next/next/no-img-element -- local preview / public Storage URL
             <img
               src={shownImage}
-              alt="Banner preview"
+              alt={t("owner.bannerForm.preview")}
               className="size-full object-cover"
             />
           ) : (
@@ -185,18 +193,20 @@ export function BannerForm({
           disabled={busy}
         />
         <FieldDescription>
-          Wide images look best (about 2 : 1, e.g. 1200 × 600).
-          {banner && " Choose a file only to replace the image."}
+          {t("owner.bannerForm.wide")}
+          {banner && t("owner.bannerForm.replaceOnly")}
         </FieldDescription>
         <FieldError>{imageError}</FieldError>
       </Field>
 
       <Field data-invalid={!!errors.title}>
-        <FieldLabel htmlFor={`${ids}-title`}>Title (optional)</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-title`}>
+          {t("owner.bannerForm.title")}
+        </FieldLabel>
         <Input
           id={`${ids}-title`}
           maxLength={120}
-          placeholder="e.g. Onam special kit available"
+          placeholder={t("owner.bannerForm.titlePlaceholder")}
           aria-invalid={!!errors.title}
           {...form.register("title")}
         />
@@ -204,11 +214,13 @@ export function BannerForm({
       </Field>
 
       <Field data-invalid={!!errors.linkText}>
-        <FieldLabel htmlFor={`${ids}-note`}>Short note (optional)</FieldLabel>
+        <FieldLabel htmlFor={`${ids}-note`}>
+          {t("owner.bannerForm.note")}
+        </FieldLabel>
         <Input
           id={`${ids}-note`}
           maxLength={120}
-          placeholder="e.g. Till 20 December, for all cards"
+          placeholder={t("owner.bannerForm.notePlaceholder")}
           aria-invalid={!!errors.linkText}
           {...form.register("linkText")}
         />
@@ -217,7 +229,9 @@ export function BannerForm({
 
       <div className="grid gap-4 sm:grid-cols-2">
         <Field data-invalid={!!errors.startDate}>
-          <FieldLabel htmlFor={`${ids}-start`}>Show from</FieldLabel>
+          <FieldLabel htmlFor={`${ids}-start`}>
+            {t("owner.bannerForm.from")}
+          </FieldLabel>
           <Input
             id={`${ids}-start`}
             type="date"
@@ -227,7 +241,9 @@ export function BannerForm({
           <FieldError errors={[errors.startDate]} />
         </Field>
         <Field data-invalid={!!errors.endDate}>
-          <FieldLabel htmlFor={`${ids}-end`}>Show until (optional)</FieldLabel>
+          <FieldLabel htmlFor={`${ids}-end`}>
+            {t("owner.bannerForm.until")}
+          </FieldLabel>
           <Input
             id={`${ids}-end`}
             type="date"
@@ -250,7 +266,7 @@ export function BannerForm({
               onCheckedChange={(on) => field.onChange(on === true)}
             />
             <FieldLabel htmlFor={`${ids}-active`} className="font-normal">
-              Active (show it to customers)
+              {t("owner.bannerForm.active")}
             </FieldLabel>
           </Field>
         )}
@@ -262,7 +278,7 @@ export function BannerForm({
         ) : (
           <ImagePlusIcon aria-hidden />
         )}
-        {banner ? "Save changes" : "Add banner"}
+        {banner ? t("owner.bannerForm.save") : t("owner.bannerForm.addButton")}
       </Button>
     </form>
   );

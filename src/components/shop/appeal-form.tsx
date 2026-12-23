@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { submitAppeal } from "@/actions/appeals";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -20,6 +21,7 @@ import { appealSchema, type AppealInput } from "@/lib/validations/appeal";
 /** Suspended owner: "Request a review" -> shop_appeals (one open at a time). */
 export function AppealForm() {
   const router = useRouter();
+  const t = useT();
   const form = useForm<AppealInput>({
     resolver: zodResolver(appealSchema),
     defaultValues: { message: "" },
@@ -29,10 +31,10 @@ export function AppealForm() {
   async function onSubmit(values: AppealInput) {
     const result = await submitAppeal(values);
     if (!result.ok) {
-      form.setError("message", { message: result.message });
+      form.setError("message", { message: t.maybe(result.message) });
       return;
     }
-    toast.success("Request sent. The Super Admin will check it.");
+    toast.success(t("owner.shopStatus.appealSent"));
     form.reset({ message: "" });
     router.refresh();
   }
@@ -45,17 +47,14 @@ export function AppealForm() {
     >
       <Field data-invalid={!!errors.message}>
         <FieldLabel htmlFor="appeal-message" className="text-lg font-semibold">
-          Request a review
+          {t("owner.shopStatus.appealTitle")}
         </FieldLabel>
-        <FieldDescription>
-          Tell the Super Admin what you have fixed, or why the suspension should
-          be removed.
-        </FieldDescription>
+        <FieldDescription>{t("owner.shopStatus.appealHelp")}</FieldDescription>
         <Textarea
           id="appeal-message"
           rows={4}
           maxLength={1000}
-          placeholder="e.g. I now update the stock every morning. Please check again."
+          placeholder={t("owner.shopStatus.appealPlaceholder")}
           aria-invalid={!!errors.message}
           {...form.register("message")}
         />
@@ -67,7 +66,7 @@ export function AppealForm() {
         ) : (
           <SendIcon aria-hidden />
         )}
-        Send request
+        {t("owner.shopStatus.sendRequest")}
       </Button>
     </form>
   );

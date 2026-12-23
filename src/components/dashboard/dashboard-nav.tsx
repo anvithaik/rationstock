@@ -19,6 +19,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense, useState } from "react";
 
+import { useT } from "@/components/i18n/language-provider";
 import {
   Sheet,
   SheetContent,
@@ -26,76 +27,77 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import type { TKey } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 
-type NavItem = { href: string; label: string; short: string; icon: LucideIcon };
+type NavItem = { href: string; label: TKey; short: TKey; icon: LucideIcon };
 
 /** Shop dashboard menu (spec 7.3 order; Feedback added in Phase 10). */
 const NAV_ITEMS: NavItem[] = [
   {
     href: "/dashboard",
-    label: "Overview",
-    short: "Home",
+    label: "owner.nav.overview",
+    short: "owner.nav.overviewShort",
     icon: LayoutDashboardIcon,
   },
   {
     href: "/dashboard/stock",
-    label: "Stock update",
-    short: "Stock",
+    label: "owner.nav.stock",
+    short: "owner.nav.stockShort",
     icon: BoxesIcon,
   },
   {
     href: "/dashboard/voice",
-    label: "Voice update",
-    short: "Voice",
+    label: "owner.nav.voice",
+    short: "owner.nav.voiceShort",
     icon: MicIcon,
   },
   {
     href: "/dashboard/card-stock",
-    label: "Card-wise stock",
-    short: "Cards",
+    label: "owner.nav.cardStock",
+    short: "owner.nav.cardStockShort",
     icon: IdCardIcon,
   },
   {
     href: "/dashboard/card-info",
-    label: "Card info",
-    short: "Card info",
+    label: "owner.nav.cardInfo",
+    short: "owner.nav.cardInfoShort",
     icon: ReceiptTextIcon,
   },
   {
     href: "/dashboard/holidays",
-    label: "Holidays",
-    short: "Holidays",
+    label: "owner.nav.holidays",
+    short: "owner.nav.holidaysShort",
     icon: CalendarOffIcon,
   },
   {
     href: "/dashboard/notifications",
-    label: "Notifications",
-    short: "Notify",
+    label: "owner.nav.notifications",
+    short: "owner.nav.notificationsShort",
     icon: BellIcon,
   },
   {
     href: "/dashboard/banners",
-    label: "Banners",
-    short: "Banners",
+    label: "owner.nav.banners",
+    short: "owner.nav.bannersShort",
     icon: ImageIcon,
   },
   {
     href: "/dashboard/feedback",
-    label: "Reports & reviews",
-    short: "Feedback",
+    label: "owner.nav.feedback",
+    short: "owner.nav.feedbackShort",
     icon: MessageSquareTextIcon,
   },
   {
     href: "/dashboard/help",
-    label: "Complaints & help",
-    short: "Help",
+    label: "owner.nav.help",
+    short: "owner.nav.helpShort",
     icon: LifeBuoyIcon,
   },
   {
     href: "/dashboard/profile",
-    label: "Shop profile",
-    short: "Profile",
+    label: "owner.nav.profile",
+    short: "owner.nav.profileShort",
     icon: StoreIcon,
   },
 ];
@@ -138,10 +140,14 @@ function SideLinks({
   items: NavItem[];
   onNavigate?: () => void;
 }) {
+  const t = useT();
   return (
     <WithPathname>
       {(pathname) => (
-        <nav aria-label="Shop dashboard" className="flex flex-col gap-1 p-2">
+        <nav
+          aria-label={t("owner.nav.menu")}
+          className="flex flex-col gap-1 p-2"
+        >
           {items.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (
@@ -158,7 +164,7 @@ function SideLinks({
                 )}
               >
                 <Icon className="size-5" aria-hidden />
-                {label}
+                {t(label)}
               </Link>
             );
           })}
@@ -181,13 +187,14 @@ export function DashboardSidebar() {
 
 /** Mobile: bottom bar with big tap targets + a "More" drawer. */
 export function DashboardBottomNav() {
+  const t = useT();
   const [moreOpen, setMoreOpen] = useState(false);
   const tab =
     "relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
 
   return (
     <nav
-      aria-label="Shop dashboard"
+      aria-label={t("owner.nav.menu")}
       className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(61_16_24/0.06)] backdrop-blur md:hidden"
     >
       <WithPathname>
@@ -206,7 +213,7 @@ export function DashboardBottomNav() {
                   )}
                 >
                   <TabIcon icon={Icon} active={active} />
-                  {short}
+                  {t(short)}
                 </Link>
               );
             })}
@@ -220,11 +227,11 @@ export function DashboardBottomNav() {
                 )}
               >
                 <TabIcon icon={MenuIcon} active={moreActive(pathname)} />
-                More
+                {t("owner.nav.more")}
               </SheetTrigger>
               <SheetContent side="bottom">
                 <SheetHeader>
-                  <SheetTitle>More</SheetTitle>
+                  <SheetTitle>{t("owner.nav.more")}</SheetTitle>
                 </SheetHeader>
                 <SideLinks
                   items={MORE_ITEMS}

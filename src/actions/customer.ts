@@ -5,6 +5,7 @@ import { z } from "zod";
 
 import type { ActionResult } from "@/lib/action-result";
 import { requireRole } from "@/lib/auth/session";
+import { getT, saveLangCookie } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   customerOnboardingSchema,
@@ -25,6 +26,8 @@ import {
 /**
  * Customer actions (Phase 6). Each one checks who is logged in on the server;
  * RLS and the profiles_guard / reviews_guard triggers check again in the DB.
+ * Messages are in the visitor's language (getT, Phase 11); Zod messages
+ * are keys, translated with t.maybe().
  */
 
 /** The logged-in customer's selected shop id (never taken from the browser). */
@@ -40,12 +43,13 @@ async function mySelectedShop(userId: string): Promise<string | null> {
 
 /** "Set as my ration shop" -> save it, finish onboarding, go home. */
 export async function selectShop(shopId: string): Promise<ActionResult> {
+  const t = await getT();
   if (!z.uuid().safeParse(shopId).success) {
-    return { ok: false, message: "Invalid shop." };
+    return { ok: false, message: t("shops.invalid") };
   }
   const user = await requireRole(["user"]);
   if (!user.hasCardType) {
-    return { ok: false, message: "Please fill in your card details first." };
+    return { ok: false, message: t("shops.cardFirst") };
   }
 
   const supabase = await createClient();
@@ -55,7 +59,7 @@ export async function selectShop(shopId: string): Promise<ActionResult> {
     .update({ selected_shop_id: shopId, onboarded: true })
     .eq("id", user.id);
   if (error) {
-    return { ok: false, message: "This shop can't be selected right now." };
+    return { ok: false, message: t("shops.notSelectable") };
   }
   redirect("/home");
 }
@@ -64,16 +68,17 @@ export async function selectShop(shopId: string): Promise<ActionResult> {
 export async function reportStock(
   input: StockReportInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = stockReportSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Please check the form.",
+      message: t.maybe(parsed.error.issues[0]?.message ?? "common.checkForm"),
     };
   }
   const user = await requireRole(["user"]);
   const shopId = await mySelectedShop(user.id);
-  if (!shopId) return { ok: false, message: "Choose your ration shop first." };
+  if (!shopId) return { ok: false, message: t("shops.chooseFirst") };
 
   const supabase = await createClient();
   // The stock row must belong to MY shop.
@@ -83,7 +88,7 @@ export async function reportStock(
     .eq("id", parsed.data.stockId)
     .maybeSingle();
   if (!stock || stock.shop_id !== shopId) {
-    return { ok: false, message: "This item is not from your shop." };
+    return { ok: false, message: t("report.notYourShop") };
   }
 
   const { count } = await supabase
@@ -93,7 +98,7 @@ export async function reportStock(
     .eq("stock_id", stock.id)
     .eq("status", "open");
   if ((count ?? 0) > 0) {
-    return { ok: false, message: "You have already reported this item." };
+    return { ok: false, message: t("report.alreadyReported") };
   }
 
   const { error } = await supabase.from("stock_reports").insert({
@@ -102,22 +107,23 @@ export async function reportStock(
     user_id: user.id,
     reason: parsed.data.reason,
   });
-  if (error) return { ok: false, message: "Could not send. Please try again." };
+  if (error) return { ok: false, message: t("common.couldNotSend") };
   return { ok: true };
 }
 
 /** "Rate this shop": create or update MY review of MY shop. */
 export async function saveReview(input: ReviewInput): Promise<ActionResult> {
+  const t = await getT();
   const parsed = reviewSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Please check the form.",
+      message: t.maybe(parsed.error.issues[0]?.message ?? "common.checkForm"),
     };
   }
   const user = await requireRole(["user"]);
   const shopId = await mySelectedShop(user.id);
-  if (!shopId) return { ok: false, message: "Choose your ration shop first." };
+  if (!shopId) return { ok: false, message: t("shops.chooseFirst") };
 
   const supabase = await createClient();
   // is_hidden is never sent: a hidden review stays hidden after an edit.
@@ -130,7 +136,7 @@ export async function saveReview(input: ReviewInput): Promise<ActionResult> {
     },
     { onConflict: "shop_id,user_id" },
   );
-  if (error) return { ok: false, message: "Could not save. Please try again." };
+  if (error) return { ok: false, message: t("common.couldNotSave") };
   return { ok: true };
 }
 
@@ -138,9 +144,10 @@ export async function saveReview(input: ReviewInput): Promise<ActionResult> {
 export async function updateCustomerProfile(
   input: CustomerOnboardingInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = customerOnboardingSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, message: "Please check the form and try again." };
+    return { ok: false, message: t("common.checkForm") };
   }
   const user = await requireRole(["user"]);
   const supabase = await createClient();
@@ -148,17 +155,20 @@ export async function updateCustomerProfile(
     .from("profiles")
     .update(toProfileUpdate(parsed.data))
     .eq("id", user.id);
-  if (error) return { ok: false, message: "Could not save. Please try again." };
+  if (error) return { ok: false, message: t("common.couldNotSave") };
+  // The app now speaks the language saved in the profile.
+  await saveLangCookie(parsed.data.preferredLanguage);
   return { ok: true };
 }
 
 /** Profile page: the name shown in the app. */
 export async function updateFullName(name: string): Promise<ActionResult> {
+  const t = await getT();
   const parsed = fullNameSchema.safeParse(name);
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Enter your name",
+      message: t.maybe(parsed.error.issues[0]?.message ?? "validation.name"),
     };
   }
   const user = await requireRole(["user"]);
@@ -167,7 +177,7 @@ export async function updateFullName(name: string): Promise<ActionResult> {
     .from("profiles")
     .update({ full_name: parsed.data })
     .eq("id", user.id);
-  if (error) return { ok: false, message: "Could not save. Please try again." };
+  if (error) return { ok: false, message: t("common.couldNotSave") };
   return { ok: true };
 }
 
@@ -180,16 +190,17 @@ export async function updateFullName(name: string): Promise<ActionResult> {
 export async function sendComplaint(
   input: ComplaintInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = complaintSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Please check the form.",
+      message: t.maybe(parsed.error.issues[0]?.message ?? "common.checkForm"),
     };
   }
   const user = await requireRole(["user"]);
   const shopId = await mySelectedShop(user.id);
-  if (!shopId) return { ok: false, message: "Choose your ration shop first." };
+  if (!shopId) return { ok: false, message: t("shops.chooseFirst") };
 
   const supabase = await createClient();
   const { error } = await supabase.from("shop_complaints").insert({
@@ -200,9 +211,9 @@ export async function sendComplaint(
   if (error?.hint === "complaint_limit") {
     return {
       ok: false,
-      message: `You can send at most ${COMPLAINTS_PER_DAY} complaints a day. Please try tomorrow, or call 1967.`,
+      message: t("complaint.tooMany", { max: COMPLAINTS_PER_DAY }),
     };
   }
-  if (error) return { ok: false, message: "Could not send. Please try again." };
+  if (error) return { ok: false, message: t("common.couldNotSend") };
   return { ok: true };
 }

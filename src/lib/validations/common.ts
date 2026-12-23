@@ -15,7 +15,7 @@ export const MOBILE_REGEX = /^[6-9][0-9]{9}$/;
 export const TIME_REGEX = /^([01][0-9]|2[0-3]):[0-5][0-9]$/;
 
 export const districtSchema = z.enum(KERALA_DISTRICTS, {
-  error: "Choose a district",
+  error: "validation.chooseDistrict", // an i18n key (Phase 11)
 });
 
 /** An optional mobile number: empty, or a valid 10-digit number. */
@@ -23,7 +23,7 @@ export const optionalMobileSchema = z
   .string()
   .trim()
   .refine((v) => v === "" || MOBILE_REGEX.test(v), {
-    error: "Enter a 10-digit mobile number starting with 6, 7, 8 or 9",
+    error: "validation.mobile",
   });
 
 /** Form inputs give "" for an empty optional field; the database wants null. */

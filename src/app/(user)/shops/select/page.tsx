@@ -10,6 +10,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSelectableShops, requireCustomer } from "@/lib/data/customer";
+import { getT } from "@/lib/i18n/server";
 import { firstParam } from "@/lib/utils";
 import { sanitizeSearch } from "@/lib/validations/common";
 
@@ -29,6 +30,7 @@ async function ShopPicker({
   searchParams: PageProps<"/shops/select">["searchParams"];
 }) {
   const { profile } = await requireCustomer();
+  const t = await getT();
   const params = await searchParams;
   const q = sanitizeSearch(firstParam(params.q));
 
@@ -37,14 +39,17 @@ async function ShopPicker({
     lat: profile.lat,
     lng: profile.lng,
     district: profile.district,
+    t,
   });
 
   const heading =
     mode === "search"
-      ? `Results for “${q}”`
+      ? t("shops.resultsFor", { q })
       : mode === "nearby"
-        ? "Shops near you"
-        : `Shops in ${profile.district ?? "your district"}`;
+        ? t("shops.nearYou")
+        : t("shops.inDistrict", {
+            district: profile.district ?? t("shops.yourDistrict"),
+          });
 
   return (
     <>
@@ -58,38 +63,35 @@ async function ShopPicker({
             })}
           >
             <ArrowLeftIcon aria-hidden />
-            Back to home
+            {t("shops.backHome")}
           </Link>
         )}
         <h1 className="text-2xl font-bold">
-          {profile.onboarded ? "Change ration shop" : "Choose your ration shop"}
+          {profile.onboarded ? t("shops.change") : t("shops.choose")}
         </h1>
-        <p className="text-muted-foreground">
-          Pick the shop where your ration card is registered.
-        </p>
+        <p className="text-muted-foreground">{t("shops.pickIntro")}</p>
       </div>
 
       <Form action="/shops/select" className="flex gap-2" role="search">
         <label htmlFor="shop-search" className="sr-only">
-          Search shops
+          {t("shops.searchLabel")}
         </label>
         <Input
           id="shop-search"
           name="q"
           defaultValue={q}
-          placeholder="Shop name, ARD number or place"
+          placeholder={t("shops.searchPlaceholder")}
           className="flex-1"
         />
-        <Button type="submit" aria-label="Search">
+        <Button type="submit" aria-label={t("common.search")}>
           <SearchIcon aria-hidden />
-          <span className="hidden sm:inline">Search</span>
+          <span className="hidden sm:inline">{t("common.search")}</span>
         </Button>
       </Form>
 
       {noneNearby && mode === "district" && (
         <p className="rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
-          No shop found within 10 km of your location. Showing shops in your
-          district instead.
+          {t("shops.noneNearby")}
         </p>
       )}
 
@@ -101,16 +103,14 @@ async function ShopPicker({
               href="/shops/select"
               className={buttonVariants({ variant: "ghost", size: "sm" })}
             >
-              Clear search
+              {t("shops.clearSearch")}
             </Link>
           )}
         </div>
 
         {shops.length === 0 ? (
           <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
-            {q
-              ? "No approved shop matches. Try the ARD number or a nearby place."
-              : "No approved shops here yet. Try searching by name or place."}
+            {q ? t("shops.noMatch") : t("shops.noneHere")}
           </p>
         ) : (
           <ul className="flex flex-col gap-3">
@@ -140,12 +140,12 @@ async function ShopPicker({
                   <div className="flex min-w-0 flex-1 flex-col gap-1">
                     <p className="font-semibold">{shop.shop_name}</p>
                     <p className="text-sm text-muted-foreground">
-                      ARD {shop.ard_number} · {shop.place}
+                      {t("common.ard", { ard: shop.ard_number })} · {shop.place}
                     </p>
                     {shop.distanceKm !== null && (
                       <p className="flex items-center gap-1 text-sm text-muted-foreground">
                         <MapPinIcon className="size-4" aria-hidden />
-                        {shop.distanceKm.toFixed(1)} km away
+                        {t("shops.kmAway", { km: shop.distanceKm.toFixed(1) })}
                       </p>
                     )}
                     <OpenStatusBadge status={shop.open} size="sm" />
@@ -153,15 +153,20 @@ async function ShopPicker({
                   <div className="self-center">
                     {current ? (
                       <span className="text-sm font-semibold text-primary">
-                        Your shop
+                        {t("shops.yourShop")}
                       </span>
                     ) : (
                       <ConfirmActionButton
-                        triggerLabel="Select"
-                        title={`Set “${shop.shop_name}” as my ration shop?`}
-                        description={`ARD ${shop.ard_number}, ${shop.place}. You can change it later from Profile.`}
-                        confirmLabel="Set as my ration shop"
-                        successMessage="Shop saved."
+                        triggerLabel={t("common.select")}
+                        title={t("shops.confirmTitle", {
+                          shop: shop.shop_name,
+                        })}
+                        description={t("shops.confirmBody", {
+                          ard: shop.ard_number,
+                          place: shop.place,
+                        })}
+                        confirmLabel={t("shops.confirm")}
+                        successMessage={t("shops.saved")}
                         action={selectShop.bind(null, shop.id)}
                       />
                     )}

@@ -5,6 +5,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { signOut } from "@/actions/auth";
+import { useT } from "@/components/i18n/language-provider";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -44,6 +45,7 @@ export function LogoutButton({
   /** Full width with the word always shown (sidebar). */
   wide?: boolean;
 } = {}) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
 
@@ -73,7 +75,7 @@ export function LogoutButton({
         render={
           <Button
             variant="ghost"
-            aria-label="Log out"
+            aria-label={t("logout.confirm")}
             className={cn(
               tone === "onDark" && ON_DARK,
               wide && "w-full justify-start",
@@ -82,20 +84,22 @@ export function LogoutButton({
         }
       >
         <LogOut aria-hidden />
-        <span className={cn(!wide && "hidden sm:inline")}>Logout</span>
+        <span className={cn(!wide && "hidden sm:inline")}>
+          {t("logout.button")}
+        </span>
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Log out?</AlertDialogTitle>
-          <AlertDialogDescription>
-            Are you sure you want to log out?
-          </AlertDialogDescription>
+          <AlertDialogTitle>{t("logout.title")}</AlertDialogTitle>
+          <AlertDialogDescription>{t("logout.body")}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction onClick={logout} disabled={pending}>
             {pending && <Loader2Icon className="animate-spin" aria-hidden />}
-            Log out
+            {t("logout.confirm")}
           </AlertDialogAction>
         </AlertDialogFooter>
       </AlertDialogContent>

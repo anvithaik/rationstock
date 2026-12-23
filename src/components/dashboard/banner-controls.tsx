@@ -10,6 +10,7 @@ import {
   BannerForm,
   type EditableBanner,
 } from "@/components/dashboard/banner-form";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -31,6 +32,7 @@ export function BannerActiveSwitch({
   isActive: boolean;
   label: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   return (
@@ -45,7 +47,9 @@ export function BannerActiveSwitch({
             toast.error(result.message);
             return;
           }
-          toast.success(next ? "Banner switched on." : "Banner switched off.");
+          toast.success(
+            next ? t("owner.bannerForm.on") : t("owner.bannerForm.offToast"),
+          );
           router.refresh();
         })
       }
@@ -63,18 +67,19 @@ export function BannerEditDialog({
   today: string;
   banner: EditableBanner;
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={<Button variant="outline" size="sm" />}>
         <PencilIcon aria-hidden />
-        Edit
+        {t("owner.bannerForm.edit")}
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>Edit banner</DialogTitle>
+          <DialogTitle>{t("owner.bannerForm.editTitle")}</DialogTitle>
           <DialogDescription>
-            Changes show on your customers&apos; Home page at once.
+            {t("owner.bannerForm.editBody")}
           </DialogDescription>
         </DialogHeader>
         {/* Mounted only while open → starts from the saved values each time. */}

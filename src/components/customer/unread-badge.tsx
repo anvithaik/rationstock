@@ -3,6 +3,7 @@
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
+import { useT } from "@/components/i18n/language-provider";
 import type { CardType } from "@/lib/constants";
 import { badgeText, countUnread } from "@/lib/notifications/unread";
 import { createClient } from "@/lib/supabase/client";
@@ -132,6 +133,7 @@ export function UnreadBadgeMirror() {
 
 /** Yellow bubble with maroon number: readable on the red sidebar and on white. */
 function BadgeView({ count }: { count: number }) {
+  const t = useT();
   if (count <= 0) return null;
   return (
     <>
@@ -142,7 +144,7 @@ function BadgeView({ count }: { count: number }) {
         {badgeText(count)}
       </span>
       {/* Read by screen readers as part of the link: "Notifications, 3 new". */}
-      <span className="sr-only">, {count} new</span>
+      <span className="sr-only">{t("nav.newCount", { count })}</span>
     </>
   );
 }

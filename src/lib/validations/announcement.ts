@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { CARD_TYPES } from "@/lib/constants";
+import type { TKey } from "@/lib/i18n/translate";
 
 /**
  * Announcements (shop → its customers) and the "Notify customers?" prompts.
@@ -15,23 +16,24 @@ export const ANNOUNCEMENT_TYPES = [
 ] as const;
 export type AnnouncementType = (typeof ANNOUNCEMENT_TYPES)[number];
 
-export const ANNOUNCEMENT_TYPE_LABELS: Record<AnnouncementType, string> = {
-  general: "Notice",
-  stock_arrival: "Stock arrived",
-  holiday: "Holiday",
-  deadline: "Deadline",
+/** i18n keys (Phase 11): show with t(ANNOUNCEMENT_TYPE_LABELS[type]). */
+export const ANNOUNCEMENT_TYPE_LABELS: Record<AnnouncementType, TKey> = {
+  general: "announcements.notice",
+  stock_arrival: "announcements.stockArrival",
+  holiday: "announcements.holiday",
+  deadline: "announcements.deadline",
 };
 
 const title = z
   .string()
   .trim()
-  .min(1, { error: "Write a title" })
-  .max(120, { error: "Keep the title under 120 characters" });
+  .min(1, { error: "owner.valid.title" })
+  .max(120, { error: "owner.valid.titleMax" });
 const body = z
   .string()
   .trim()
-  .min(1, { error: "Write a message" })
-  .max(1000, { error: "Keep it under 1000 characters" });
+  .min(1, { error: "owner.valid.message" })
+  .max(1000, { error: "validation.max1000" });
 
 /** The "New announcement" form on /dashboard/notifications. */
 export const announcementSchema = z.object({

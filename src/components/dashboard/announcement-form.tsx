@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { createAnnouncement } from "@/actions/announcements";
+import { useT } from "@/components/i18n/language-provider";
 import { NativeSelect } from "@/components/shared/native-select";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -20,7 +21,7 @@ import {
 } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { CARD_TYPE_INFO, CARD_TYPES, type CardType } from "@/lib/constants";
+import { cardColour, CARD_TYPES, type CardType } from "@/lib/constants";
 import {
   ANNOUNCEMENT_TYPE_LABELS,
   ANNOUNCEMENT_TYPES,
@@ -41,6 +42,7 @@ const EMPTY: AnnouncementInput = {
  * it goes to everyone exactly as written (only auto texts are translated).
  */
 export function AnnouncementForm() {
+  const t = useT();
   const router = useRouter();
   const form = useForm<AnnouncementInput>({
     resolver: zodResolver(announcementSchema),
@@ -56,8 +58,8 @@ export function AnnouncementForm() {
     }
     toast.success(
       values.sendPush
-        ? "Posted. Customers with notifications on will get it in a moment."
-        : "Posted to your customers' Notifications list.",
+        ? t("owner.announce.posted")
+        : t("owner.announce.postedList"),
     );
     form.reset(EMPTY);
     router.refresh();
@@ -69,14 +71,16 @@ export function AnnouncementForm() {
       noValidate
       className="flex flex-col gap-4 rounded-xl border bg-card p-4"
     >
-      <h2 className="text-lg font-semibold">New announcement</h2>
+      <h2 className="text-lg font-semibold">{t("owner.announce.newTitle")}</h2>
 
       <div className="grid gap-4 sm:grid-cols-[1fr_12rem]">
         <Field data-invalid={!!errors.title}>
-          <FieldLabel htmlFor="announcement-title">Title</FieldLabel>
+          <FieldLabel htmlFor="announcement-title">
+            {t("owner.announce.title")}
+          </FieldLabel>
           <Input
             id="announcement-title"
-            placeholder="e.g. Kerosene distribution on Monday"
+            placeholder={t("owner.announce.titlePlaceholder")}
             maxLength={120}
             aria-invalid={!!errors.title}
             {...form.register("title")}
@@ -84,11 +88,13 @@ export function AnnouncementForm() {
           <FieldError errors={[errors.title]} />
         </Field>
         <Field>
-          <FieldLabel htmlFor="announcement-type">Type</FieldLabel>
+          <FieldLabel htmlFor="announcement-type">
+            {t("owner.announce.type")}
+          </FieldLabel>
           <NativeSelect id="announcement-type" {...form.register("type")}>
             {ANNOUNCEMENT_TYPES.map((type) => (
               <option key={type} value={type}>
-                {ANNOUNCEMENT_TYPE_LABELS[type]}
+                {t(ANNOUNCEMENT_TYPE_LABELS[type])}
               </option>
             ))}
           </NativeSelect>
@@ -96,12 +102,14 @@ export function AnnouncementForm() {
       </div>
 
       <Field data-invalid={!!errors.body}>
-        <FieldLabel htmlFor="announcement-body">Message</FieldLabel>
+        <FieldLabel htmlFor="announcement-body">
+          {t("owner.announce.message")}
+        </FieldLabel>
         <Textarea
           id="announcement-body"
           rows={4}
           maxLength={1000}
-          placeholder="Write the details customers need."
+          placeholder={t("owner.announce.messagePlaceholder")}
           aria-invalid={!!errors.body}
           {...form.register("body")}
         />
@@ -122,11 +130,15 @@ export function AnnouncementForm() {
           };
           return (
             <FieldSet>
-              <FieldLegend variant="label">Who should see it?</FieldLegend>
+              <FieldLegend variant="label">
+                {t("owner.announce.who")}
+              </FieldLegend>
               <FieldDescription>
                 {chosen.size === 0
-                  ? "All card holders (tick cards to limit it)."
-                  : `Only ${[...chosen].join(", ")} card holders.`}
+                  ? t("owner.announce.allHolders")
+                  : t("owner.announce.onlyHolders", {
+                      cards: [...chosen].join(", "),
+                    })}
               </FieldDescription>
               <div className="flex flex-wrap gap-x-5 gap-y-3">
                 {CARD_TYPES.map((card) => (
@@ -142,7 +154,7 @@ export function AnnouncementForm() {
                     >
                       {card}{" "}
                       <span className="text-muted-foreground">
-                        ({CARD_TYPE_INFO[card].colourEn})
+                        ({cardColour(card, t.lang)})
                       </span>
                     </FieldLabel>
                   </Field>
@@ -164,7 +176,7 @@ export function AnnouncementForm() {
               onCheckedChange={(on) => field.onChange(on === true)}
             />
             <FieldLabel htmlFor="announcement-push" className="font-normal">
-              Also send as a phone notification
+              {t("owner.announce.alsoPush")}
             </FieldLabel>
           </Field>
         )}
@@ -176,7 +188,7 @@ export function AnnouncementForm() {
         ) : (
           <MegaphoneIcon aria-hidden />
         )}
-        Post announcement
+        {t("owner.announce.post")}
       </Button>
     </form>
   );

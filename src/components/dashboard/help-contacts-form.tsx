@@ -7,6 +7,7 @@ import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { saveHelpContacts } from "@/actions/help";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Field,
@@ -32,6 +33,7 @@ export function HelpContactsForm({
 }: {
   defaultValues: HelpContactsInput;
 }) {
+  const t = useT();
   const router = useRouter();
   const form = useForm<HelpContactsInput>({
     resolver: zodResolver(helpContactsSchema),
@@ -47,7 +49,7 @@ export function HelpContactsForm({
       else toast.error(result.message);
       return;
     }
-    toast.success("Saved. Customers see it on Home.");
+    toast.success(t("owner.helpForm.saved"));
     // The saved values become the new "unchanged" state.
     form.reset(values);
     router.refresh();
@@ -62,12 +64,10 @@ export function HelpContactsForm({
       <section className="flex flex-col gap-4 rounded-xl border bg-card p-4">
         <h2 className="flex items-center gap-2 font-semibold">
           <PhoneIcon className="size-4 text-primary" aria-hidden />
-          Complaint phone numbers
+          {t("owner.helpForm.phones")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Toll free <span className="font-medium">{TOLL_FREE_NUMBER}</span> is
-          always shown. Add the officers&apos; office numbers from your board;
-          leave a box empty to hide it.
+          {t("owner.helpForm.phonesBody", { number: TOLL_FREE_NUMBER })}
         </p>
         {HELP_OFFICERS.map((officer) => {
           const error = errors[officer.key];
@@ -75,16 +75,16 @@ export function HelpContactsForm({
           return (
             <Field key={officer.key} data-invalid={!!error}>
               <FieldLabel htmlFor={id}>
-                {officer.labelEn}
+                {t.lang === "ml" ? officer.labelMl : officer.labelEn}
                 <span className="font-normal text-muted-foreground">
-                  ({officer.labelMl})
+                  ({t.lang === "ml" ? officer.labelEn : officer.labelMl})
                 </span>
               </FieldLabel>
               <Input
                 id={id}
                 type="tel"
                 inputMode="tel"
-                placeholder="e.g. 0471 2731240"
+                placeholder={t("owner.helpForm.phonePlaceholder")}
                 maxLength={15}
                 aria-invalid={!!error}
                 {...form.register(officer.key)}
@@ -98,7 +98,7 @@ export function HelpContactsForm({
       <section className="flex flex-col gap-3 rounded-xl border bg-card p-4">
         <h2 className="flex items-center gap-2 font-semibold">
           <BookOpenIcon className="size-4 text-primary" aria-hidden />
-          Complaint book
+          {t("owner.helpForm.book")}
         </h2>
         <Controller
           control={form.control}
@@ -114,14 +114,12 @@ export function HelpContactsForm({
                 htmlFor="complaintBookAvailable"
                 className="font-normal"
               >
-                Complaint book is available at the shop (പരാതി പുസ്തകം ലഭ്യമാണ്)
+                {t("owner.helpForm.bookAvailable")}
               </FieldLabel>
             </Field>
           )}
         />
-        <FieldDescription>
-          When on, customers see this line on Home.
-        </FieldDescription>
+        <FieldDescription>{t("owner.helpForm.bookHelp")}</FieldDescription>
       </section>
 
       <Button
@@ -130,7 +128,7 @@ export function HelpContactsForm({
         disabled={isSubmitting || !isDirty}
       >
         {isSubmitting && <Loader2Icon className="animate-spin" aria-hidden />}
-        Save
+        {t("common.save")}
       </Button>
     </form>
   );

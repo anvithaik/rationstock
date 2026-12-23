@@ -3,6 +3,7 @@
 import { ChevronDownIcon, RefreshCwIcon, WifiOffIcon } from "lucide-react";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 
+import { useT } from "@/components/i18n/language-provider";
 import { CardStockView } from "@/components/stock/card-stock-view";
 import { Button } from "@/components/ui/button";
 import { CARD_TYPES, CARD_TYPE_INFO } from "@/lib/constants";
@@ -34,6 +35,7 @@ function readRaw(): string | null {
  * the connection comes back.
  */
 export function OfflineView() {
+  const t = useT();
   // The server has no localStorage → null there; the phone reads its copy.
   const raw = useSyncExternalStore(subscribe, readRaw, () => null);
   const snapshot = useMemo(() => parseSnapshot(raw), [raw]);
@@ -49,17 +51,17 @@ export function OfflineView() {
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">
       <section className="flex flex-col items-center gap-3 text-center">
         <WifiOffIcon className="size-10 text-muted-foreground" aria-hidden />
-        <h1 className="text-2xl font-bold">You are offline</h1>
-        <p lang="ml" className="text-muted-foreground">
-          ഇന്റർനെറ്റ് കണക്ഷൻ ഇല്ല
-        </p>
-        <p className="max-w-sm text-muted-foreground">
-          This page needs the internet. It will open by itself when your
-          connection is back.
-        </p>
+        <h1 className="text-2xl font-bold">{t("offline.title")}</h1>
+        {/* The other language too: this page may have been saved in either. */}
+        {t.lang === "en" && (
+          <p lang="ml" className="text-muted-foreground">
+            ഇന്റർനെറ്റ് കണക്ഷൻ ഇല്ല
+          </p>
+        )}
+        <p className="max-w-sm text-muted-foreground">{t("offline.body")}</p>
         <Button size="lg" onClick={() => window.location.reload()}>
           <RefreshCwIcon aria-hidden />
-          Try again
+          {t("offline.tryAgain")}
         </Button>
       </section>
 
@@ -70,6 +72,7 @@ export function OfflineView() {
 
 /** Rendered only in the browser (snapshot is null on the server). */
 function SavedStock({ snapshot }: { snapshot: OfflineSnapshot }) {
+  const t = useT();
   const [now] = useState(() => new Date());
   const card = CARD_TYPE_INFO[snapshot.myCard];
   const otherCards = CARD_TYPES.filter((c) => c !== snapshot.myCard);
@@ -77,11 +80,9 @@ function SavedStock({ snapshot }: { snapshot: OfflineSnapshot }) {
   return (
     <section aria-labelledby="saved-stock" className="flex flex-col gap-3">
       <div className="rounded-xl border border-stock-low/50 bg-stock-low/10 p-3 text-sm">
-        <p className="font-medium">
-          Showing the last saved stock — it may have changed.
-        </p>
+        <p className="font-medium">{t("offline.lastSaved")}</p>
         <p className="text-muted-foreground">
-          Saved {formatDateTimeIST(snapshot.savedAt)}
+          {t("offline.savedAt", { time: formatDateTimeIST(snapshot.savedAt) })}
         </p>
       </div>
 
@@ -93,7 +94,7 @@ function SavedStock({ snapshot }: { snapshot: OfflineSnapshot }) {
             card.badgeClass,
           )}
         >
-          {card.code} · {card.colourEn}
+          {card.code} · {t.lang === "ml" ? card.colourMl : card.colourEn}
         </span>
       </h2>
 
@@ -102,13 +103,12 @@ function SavedStock({ snapshot }: { snapshot: OfflineSnapshot }) {
         cells={snapshot.cells}
         now={now}
         cardTypes={[snapshot.myCard]}
-        language={snapshot.language}
         highlightCard
       />
 
       <details className="group rounded-xl border bg-card">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-medium">
-          Other card types
+          {t("card.otherTypes")}
           <ChevronDownIcon
             className="size-5 transition-transform group-open:rotate-180"
             aria-hidden
@@ -120,7 +120,6 @@ function SavedStock({ snapshot }: { snapshot: OfflineSnapshot }) {
             cells={snapshot.cells}
             now={now}
             cardTypes={otherCards}
-            language={snapshot.language}
           />
         </div>
       </details>

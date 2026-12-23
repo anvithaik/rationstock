@@ -4,6 +4,7 @@ import { z } from "zod";
 
 import type { ActionResult } from "@/lib/action-result";
 import { requireRole } from "@/lib/auth/session";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   closeReportSchema,
@@ -57,8 +58,9 @@ export async function closeStockReport(
 export async function resolveMyShopReport(
   reportId: string,
 ): Promise<ActionResult> {
+  const t = await getT();
   if (!z.uuid().safeParse(reportId).success) {
-    return { ok: false, message: "Report not found." };
+    return { ok: false, message: t("owner.act.reportNotFound") };
   }
 
   await requireRole(["shop_admin"]);
@@ -71,10 +73,10 @@ export async function resolveMyShopReport(
   if (error.code === "P0002") {
     return {
       ok: false,
-      message: "This report was already closed. Refresh the page.",
+      message: t("owner.act.reportClosed"),
     };
   }
-  return { ok: false, message: "Could not save. Please try again." };
+  return { ok: false, message: t("common.couldNotSave") };
 }
 
 /** Super Admin: hide an abusive review, or show it again. */

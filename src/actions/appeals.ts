@@ -2,6 +2,7 @@
 
 import type { ActionResult } from "@/lib/action-result";
 import { requireRole } from "@/lib/auth/session";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   appealReplySchema,
@@ -18,11 +19,14 @@ import {
 
 /** Suspended owner: "Request a review". */
 export async function submitAppeal(input: AppealInput): Promise<ActionResult> {
+  const t = await getT();
   const parsed = appealSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Please check the message.",
+      message: t.maybe(
+        parsed.error.issues[0]?.message ?? "owner.act.checkMessage",
+      ),
     };
   }
 
@@ -37,17 +41,17 @@ export async function submitAppeal(input: AppealInput): Promise<ActionResult> {
     case "23505": // shop_appeals_one_open_idx
       return {
         ok: false,
-        message: "You already have a request waiting for the admin.",
+        message: t("owner.act.appealOpen"),
       };
     case "42501":
       return {
         ok: false,
-        message: "Requests can be sent only while your shop is suspended.",
+        message: t("owner.act.appealOnlySuspended"),
       };
     case "22023":
-      return { ok: false, message: "Write 10 to 1000 characters." };
+      return { ok: false, message: t("owner.act.appealLength") };
     default:
-      return { ok: false, message: "Could not send. Please try again." };
+      return { ok: false, message: t("common.couldNotSend") };
   }
 }
 

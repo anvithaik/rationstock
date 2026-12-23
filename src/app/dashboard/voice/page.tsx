@@ -7,12 +7,14 @@ import { VoiceAssistant } from "@/components/voice/voice-assistant";
 import { requireMyApprovedShop } from "@/lib/data/shops";
 import { getShopStock, todayIST } from "@/lib/data/stock";
 import { aiCallsLeftToday } from "@/lib/data/voice";
+import { getT } from "@/lib/i18n/server";
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
   return (
     <PageFrame
-      title="Voice update"
-      description="Say the stock, check it, then save. Example: “AAY അരി 300 കിലോ, പഞ്ചസാര തീർന്നു”."
+      title={t("owner.nav.voice")}
+      description={t("owner.pages.voiceDesc")}
     >
       <Suspense
         fallback={

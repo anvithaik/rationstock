@@ -1,9 +1,15 @@
 import { AppHeader } from "@/components/shared/app-header";
+import { getT } from "@/lib/i18n/server";
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+export default async function Layout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  const t = await getT();
   return (
     <>
-      <AppHeader section="Welcome" />
+      <AppHeader section={t("brand.welcome")} language />
       {children}
     </>
   );

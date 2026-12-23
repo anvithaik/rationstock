@@ -32,6 +32,8 @@ import {
   requireCustomer,
 } from "@/lib/data/customer";
 import { currentTime, getShopStock } from "@/lib/data/stock";
+import { getT } from "@/lib/i18n/server";
+import type { T } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 import {
   describeOpenStatus,
@@ -53,7 +55,9 @@ async function Home() {
   const shopId = profile.selected_shop_id;
   const cardType = profile.card_type;
   if (!shopId || !cardType) redirect("/shops/select");
-  const language = profile.preferred_language === "ml" ? "ml" : "en";
+  // Phase 11: the app's language (cookie), which is also saved in the profile.
+  const t = await getT();
+  const language = t.lang;
 
   const [home, stock, feedback] = await Promise.all([
     getHomeData(shopId, cardType),
@@ -63,11 +67,11 @@ async function Home() {
 
   // RLS hides shops that are no longer approved (Phase 6 Q4).
   if (!home.shop || home.shop.status !== "approved") {
-    return <ShopUnavailable />;
+    return <ShopUnavailable t={t} />;
   }
   const { shop } = home;
   const now = currentTime();
-  const status = describeOpenStatus(getOpenStatus(shop, home.holidays, now));
+  const status = describeOpenStatus(getOpenStatus(shop, home.holidays, now), t);
   const card = CARD_TYPE_INFO[cardType];
 
   const firstName = profile.full_name?.trim().split(/\s+/)[0];
@@ -79,7 +83,9 @@ async function Home() {
         <HeroWave />
         <div className="relative flex flex-col gap-4">
           <p className="text-xl font-bold">
-            {firstName ? `Hello, ${firstName}!` : "Hello!"}
+            {firstName
+              ? t("home.hello", { name: firstName })
+              : t("home.helloNoName")}
           </p>
           <div className="flex items-center gap-3">
             <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-white/15 ring-2 ring-secondary">
@@ -99,7 +105,7 @@ async function Home() {
                 {shop.shop_name}
               </h1>
               <p className="text-sm text-white/85">
-                ARD {shop.ard_number} · {shop.place}
+                {t("common.ard", { ard: shop.ard_number })} · {shop.place}
               </p>
             </div>
           </div>
@@ -109,22 +115,25 @@ async function Home() {
               <OpenStatusBadge status={status} />
             </span>
             <p className="text-sm text-white/90">
-              Timings: {timingsText(shop)}
+              {t("home.timings", { text: timingsText(shop, t) })}
             </p>
           </div>
         </div>
       </section>
 
       {/* Quick links to the existing pages */}
-      <nav aria-label="Quick actions" className="grid grid-cols-3 gap-2">
+      <nav
+        aria-label={t("nav.quickActions")}
+        className="grid grid-cols-3 gap-2"
+      >
         <QuickAction href="/notifications" icon={BellIcon} tone="dark">
-          Notifications
+          {t("nav.notifications")}
         </QuickAction>
         <QuickAction href="/help" icon={LifeBuoyIcon} tone="light">
-          Complaints & help
+          {t("home.complaintsHelp")}
         </QuickAction>
         <QuickAction href="/shops/select" icon={StoreIcon} tone="dark">
-          Change shop
+          {t("home.changeShop")}
         </QuickAction>
       </nav>
 
@@ -141,21 +150,21 @@ async function Home() {
           {/* 4 + 5. My card's stock (live) and the other cards */}
           <section aria-labelledby="my-stock" className="flex flex-col gap-3">
             <SectionTitle icon={PackageIcon} id="my-stock">
-              Stock for your card{" "}
+              {t("home.stockForCard")}{" "}
               <span
                 className={cn(
                   "ml-1 rounded-full px-2 py-0.5 text-sm",
                   card.badgeClass,
                 )}
               >
-                {card.code} · {card.colourEn}
+                {card.code} ·{" "}
+                {language === "ml" ? card.colourMl : card.colourEn}
               </span>
             </SectionTitle>
             <LiveStock
               shopId={shop.id}
               shopName={shop.shop_name}
               myCard={cardType}
-              language={language}
               items={stock.items}
               initialCells={stock.cells}
               initialNow={now.toISOString()}
@@ -176,12 +185,12 @@ async function Home() {
                     "text-primary",
                   )}
                 >
-                  See all
+                  {t("common.seeAll")}
                   <ChevronRightIcon aria-hidden />
                 </Link>
               }
             >
-              Announcements
+              {t("home.announcements")}
             </SectionTitle>
             <AnnouncementList announcements={home.announcements} />
           </section>
@@ -189,11 +198,11 @@ async function Home() {
           {/* 7. Holidays (and special working days) in the next 7 days */}
           <section className="flex flex-col gap-3">
             <SectionTitle icon={CalendarDaysIcon}>
-              Upcoming holidays
+              {t("home.upcomingHolidays")}
             </SectionTitle>
             {home.holidays.length === 0 ? (
               <p className="rounded-2xl border border-dashed bg-card p-4 text-sm text-muted-foreground">
-                No holidays in the next 7 days.
+                {t("home.noHolidays")}
               </p>
             ) : (
               <ul className="flex flex-col gap-2 rounded-2xl border bg-card p-4 shadow-sm">
@@ -221,7 +230,7 @@ async function Home() {
                       </span>
                       {working && (
                         <span className="text-stock-available">
-                          · Open (special working day){" "}
+                          · {t("home.openSpecial")}{" "}
                           {formatTime12h(h.opening_time!)} –{" "}
                           {formatTime12h(h.closing_time!)}
                         </span>
@@ -242,7 +251,7 @@ async function Home() {
           {home.entitlements.length > 0 && (
             <section className="flex flex-col gap-3">
               <SectionTitle icon={ReceiptTextIcon}>
-                What your {card.code} card gets
+                {t("home.cardGets", { code: card.code })}
               </SectionTitle>
               <ul className="divide-y rounded-2xl border bg-card shadow-sm">
                 {home.entitlements.map((e) => (
@@ -268,7 +277,7 @@ async function Home() {
 
           {/* 9. Rate this shop */}
           <section className="flex flex-col gap-3 rounded-2xl border bg-card p-4 shadow-sm">
-            <SectionTitle icon={StarIcon}>Rate this shop</SectionTitle>
+            <SectionTitle icon={StarIcon}>{t("home.rateShop")}</SectionTitle>
             {/* key: a new shop gets a fresh form (useForm reads its
             defaultValues only once, when the form first appears). */}
             <ReviewForm key={shop.id} existing={feedback.review} />
@@ -332,19 +341,16 @@ function QuickAction({
   );
 }
 
-function ShopUnavailable() {
+function ShopUnavailable({ t }: { t: T }) {
   return (
     <main className="flex flex-col items-center gap-4 px-4 py-16 text-center">
       <StoreIcon className="size-10 text-muted-foreground" aria-hidden />
-      <h1 className="text-xl font-bold">
-        This shop is not available right now
-      </h1>
+      <h1 className="text-xl font-bold">{t("home.unavailableTitle")}</h1>
       <p className="max-w-sm text-muted-foreground">
-        Your selected ration shop can&apos;t be shown at the moment. Please
-        choose another shop.
+        {t("home.unavailableBody")}
       </p>
       <Link href="/shops/select" className={buttonVariants({ size: "lg" })}>
-        Choose another shop
+        {t("home.chooseAnother")}
       </Link>
     </main>
   );

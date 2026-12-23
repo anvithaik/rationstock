@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { isKeralaDistrict } from "@/lib/constants";
+import { createT, type T } from "@/lib/i18n/translate";
 import type { Database } from "@/types/database";
 
 import {
@@ -19,6 +20,8 @@ import {
 type ShopRow = Database["public"]["Tables"]["shops"]["Row"];
 type ShopInsert = Database["public"]["Tables"]["shops"]["Insert"];
 
+const EN = createT("en");
+
 /** Days for the "weekly off" checkboxes. 0 = Sunday, like JavaScript getDay(). */
 export const WEEK_DAYS = [
   { value: 0, label: "Sun", name: "Sunday" },
@@ -31,47 +34,47 @@ export const WEEK_DAYS = [
 ] as const;
 
 const optionalTime = z.string().refine((v) => v === "" || TIME_REGEX.test(v), {
-  error: "Enter a valid time",
+  error: "owner.valid.validTime",
 });
 
 /** Fields shared by registration and the dashboard Profile page. */
 const shopBaseObject = z.object({
-  shopName: z.string().trim().min(2, { error: "Enter the shop name" }).max(120),
+  shopName: z
+    .string()
+    .trim()
+    .min(2, { error: "owner.valid.shopName" })
+    .max(120),
   ownerName: z
     .string()
     .trim()
-    .min(2, { error: "Enter the owner's name" })
+    .min(2, { error: "owner.valid.ownerName" })
     .max(120),
   mobile: z.string().trim().regex(MOBILE_REGEX, {
-    error: "Enter a 10-digit mobile number starting with 6, 7, 8 or 9",
+    error: "validation.mobile",
   }),
   phone: z
     .string()
     .trim()
     .refine((v) => v === "" || /^[0-9][0-9 -]{5,14}$/.test(v), {
-      error: "Enter a valid phone number",
+      error: "owner.valid.phone",
     }),
   address: z.string().trim().max(300),
-  place: z
-    .string()
-    .trim()
-    .min(2, { error: "Enter the place (town or village)" })
-    .max(100),
+  place: z.string().trim().min(2, { error: "owner.valid.place" }).max(100),
   taluk: z.string().trim().max(100),
   district: districtSchema,
   pincode: z
     .string()
     .trim()
     .refine((v) => v === "" || /^[1-9][0-9]{5}$/.test(v), {
-      error: "Enter a 6-digit pincode",
+      error: "owner.valid.pincode",
     }),
-  lat: z.number({ error: "Set the shop location" }).min(-90).max(90),
-  lng: z.number({ error: "Set the shop location" }).min(-180).max(180),
+  lat: z.number({ error: "owner.valid.location" }).min(-90).max(90),
+  lng: z.number({ error: "owner.valid.location" }).min(-180).max(180),
   openingTime: z.string().regex(TIME_REGEX, {
-    error: "Enter the opening time",
+    error: "owner.valid.openingTime",
   }),
   closingTime: z.string().regex(TIME_REGEX, {
-    error: "Enter the closing time",
+    error: "owner.valid.closingTime",
   }),
   lunchStart: optionalTime,
   lunchEnd: optionalTime,
@@ -88,7 +91,7 @@ function checkTimings(
     ctx.addIssue({
       code: "custom",
       path: ["closingTime"],
-      message: "Closing time must be after opening time",
+      message: "owner.valid.closeAfterOpen",
     });
   }
 
@@ -98,20 +101,20 @@ function checkTimings(
     ctx.addIssue({
       code: "custom",
       path: [hasStart ? "lunchEnd" : "lunchStart"],
-      message: "Enter both lunch break times, or leave both empty",
+      message: "owner.valid.lunchBoth",
     });
   } else if (hasStart && hasEnd) {
     if (v.lunchEnd <= v.lunchStart) {
       ctx.addIssue({
         code: "custom",
         path: ["lunchEnd"],
-        message: "Lunch break must end after it starts",
+        message: "owner.valid.lunchOrder",
       });
     } else if (v.lunchStart < v.openingTime || v.lunchEnd > v.closingTime) {
       ctx.addIssue({
         code: "custom",
         path: ["lunchStart"],
-        message: "Lunch break must be within opening hours",
+        message: "owner.valid.lunchInside",
       });
     }
   }
@@ -123,13 +126,13 @@ export const shopFormSchema = shopBaseObject
     ardNumber: z
       .string()
       .trim()
-      .min(1, { error: "Enter the ARD number" })
-      .max(30, { error: "ARD number is too long" })
+      .min(1, { error: "owner.valid.ard" })
+      .max(30, { error: "owner.valid.ardLong" })
       .regex(/^[A-Za-z0-9][A-Za-z0-9 /-]*$/, {
-        error: "Use only letters, numbers, spaces, / or -",
+        error: "owner.valid.ardChars",
       }),
     declaration: z.boolean().refine((v) => v, {
-      error: "Please confirm that you are the licensed owner/operator",
+      error: "owner.valid.declaration",
     }),
   })
   .superRefine(checkTimings);
@@ -223,24 +226,27 @@ export function shopToFormInput(shop: ShopRow): ShopFormDefaults {
 }
 
 /** Friendly text for the database errors a registration can hit. */
-export function shopSaveErrorMessage(error: {
-  code?: string;
-  message?: string;
-}): { field?: "ardNumber"; message: string } {
+export function shopSaveErrorMessage(
+  error: {
+    code?: string;
+    message?: string;
+  },
+  t: T = EN,
+): { field?: "ardNumber"; message: string } {
   if (error.code === "23505") {
     // unique_violation: which unique constraint?
     if (error.message?.includes("ard_number")) {
       return {
         field: "ardNumber",
-        message: "This ARD number is already registered.",
+        message: t("owner.valid.ardTaken"),
       };
     }
     if (error.message?.includes("owner_id")) {
-      return { message: "You have already registered a shop." };
+      return { message: t("owner.valid.haveShop") };
     }
   }
   if (error.code === "42501") {
-    return { message: "You are not allowed to make this change." };
+    return { message: t("owner.valid.notAllowed") };
   }
-  return { message: "Could not save the shop. Please try again." };
+  return { message: t("owner.valid.shopSaveFailed") };
 }

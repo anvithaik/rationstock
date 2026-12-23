@@ -5,12 +5,14 @@ import { ShopRegistrationForm } from "@/components/shop/shop-registration-form";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMyApprovedShop } from "@/lib/data/shops";
 import { shopToFormInput } from "@/lib/validations/shop";
+import { getT } from "@/lib/i18n/server";
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
   return (
     <PageFrame
-      title="Shop profile"
-      description="Timings, contact, location and photo. Changes show to customers right away."
+      title={t("owner.nav.profile")}
+      description={t("owner.pages.profileDesc")}
     >
       <Suspense fallback={<Skeleton className="h-[32rem] w-full rounded-xl" />}>
         <Profile />

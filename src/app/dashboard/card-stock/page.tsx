@@ -8,19 +8,21 @@ import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMyApprovedShop } from "@/lib/data/shops";
 import { currentTime, getShopStock } from "@/lib/data/stock";
+import { getT } from "@/lib/i18n/server";
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
   return (
     <PageFrame
-      title="Card-wise stock"
-      description="What each card holder sees for your shop."
+      title={t("owner.nav.cardStock")}
+      description={t("owner.pages.cardStockDesc")}
       actions={
         <Link
           href="/dashboard/stock"
           className={buttonVariants({ variant: "outline" })}
         >
           <PencilLineIcon aria-hidden />
-          Update stock
+          {t("owner.overview.tileStock")}
         </Link>
       }
     >

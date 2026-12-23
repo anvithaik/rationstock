@@ -4,6 +4,7 @@ import { BellRingIcon } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,6 +35,7 @@ import {
  * the last PUSH_CARD_SNOOZE_DAYS days. Rules: src/lib/push/prompt.ts.
  */
 export function EnablePushPrompt() {
+  const t = useT();
   const { state, busy, enable } = usePushSubscription();
   // Read once on the client. On the server this is `true`, but nothing shows
   // there anyway: `state` starts as "loading" on both sides.
@@ -47,16 +49,14 @@ export function EnablePushPrompt() {
     const error = await enable();
     setHidden(true);
     if (error) toast.error(error);
-    else toast.success("Notifications turned on");
+    else toast.success(t("push.turnedOn"));
   }
 
   /** "Later", ✕, Esc or a tap outside: don't ask again for a while. */
   function later() {
     snoozeCard();
     setHidden(true);
-    toast(
-      `OK. You can turn them on any time from Notifications. We'll ask again in ${PUSH_CARD_SNOOZE_DAYS} days.`,
-    );
+    toast(t("push.laterToast", { days: PUSH_CARD_SNOOZE_DAYS }));
   }
 
   return (
@@ -71,18 +71,15 @@ export function EnablePushPrompt() {
           <span className="flex size-12 items-center justify-center rounded-full bg-primary/10">
             <BellRingIcon className="size-6 text-primary" aria-hidden />
           </span>
-          <DialogTitle>Get stock alerts on this phone?</DialogTitle>
-          <DialogDescription>
-            We&apos;ll tell you when stock arrives or your shop has a holiday.
-            You don&apos;t have to open the app to check.
-          </DialogDescription>
+          <DialogTitle>{t("push.promptTitle")}</DialogTitle>
+          <DialogDescription>{t("push.promptBody")}</DialogDescription>
         </DialogHeader>
         <DialogFooter className="flex-col gap-2 sm:flex-col">
           <Button onClick={turnOn} disabled={busy} size="lg">
-            {busy ? "Turning on…" : "Turn on"}
+            {busy ? t("push.turningOn") : t("push.turnOn")}
           </Button>
           <Button variant="ghost" onClick={later} disabled={busy}>
-            Later
+            {t("common.later")}
           </Button>
         </DialogFooter>
       </DialogContent>

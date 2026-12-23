@@ -10,6 +10,7 @@ import { toast } from "sonner";
 import { notifyHoliday } from "@/actions/announcements";
 import { addHoliday } from "@/actions/holidays";
 import { NotifyCustomersDialog } from "@/components/dashboard/notify-customers-dialog";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -33,6 +34,7 @@ export function HolidayForm({
   shopName: string;
   weeklyOff: number[];
 }) {
+  const t = useT();
   const router = useRouter();
   const [added, setAdded] = useState<AddedHoliday | null>(null);
   const form = useForm<HolidayInput>({
@@ -43,7 +45,7 @@ export function HolidayForm({
 
   /** Show the problem as soon as a date is picked (not only on submit). */
   function checkDate(date: string) {
-    const problem = holidayDateProblem(date, today, weeklyOff);
+    const problem = holidayDateProblem(date, today, weeklyOff, t);
     if (problem) form.setError("date", { message: problem });
     else form.clearErrors("date");
     return problem;
@@ -56,9 +58,7 @@ export function HolidayForm({
       form.setError("date", { message: result.message });
       return;
     }
-    toast.success(
-      "Holiday added. Customers will see the shop as closed that day.",
-    );
+    toast.success(t("owner.holidayForm.added"));
     setAdded({
       id: result.data.id,
       date: values.date,
@@ -81,8 +81,8 @@ export function HolidayForm({
           onOpenChange={(open) => {
             if (!open) setAdded(null);
           }}
-          heading="Tell customers about this holiday?"
-          previews={[{ to: "All card holders", text: autoText }]}
+          heading={t("owner.holidayForm.tellTitle")}
+          previews={[{ to: t("owner.holidayForm.allHolders"), text: autoText }]}
           editSeed={autoText}
           onSend={(custom) => notifyHoliday({ holidayId: added.id, custom })}
         />
@@ -93,7 +93,9 @@ export function HolidayForm({
         className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:flex-row sm:items-start"
       >
         <Field data-invalid={!!errors.date} className="sm:w-52">
-          <FieldLabel htmlFor="holiday-date">Date</FieldLabel>
+          <FieldLabel htmlFor="holiday-date">
+            {t("owner.holidayForm.date")}
+          </FieldLabel>
           <Input
             id="holiday-date"
             type="date"
@@ -107,10 +109,12 @@ export function HolidayForm({
           <FieldError errors={[errors.date]} />
         </Field>
         <Field data-invalid={!!errors.reason} className="flex-1">
-          <FieldLabel htmlFor="holiday-reason">Reason (optional)</FieldLabel>
+          <FieldLabel htmlFor="holiday-reason">
+            {t("owner.holidayForm.reason")}
+          </FieldLabel>
           <Input
             id="holiday-reason"
-            placeholder="e.g. Onam, stock audit"
+            placeholder={t("owner.holidayForm.reasonPlaceholder")}
             maxLength={200}
             aria-invalid={!!errors.reason}
             {...form.register("reason")}
@@ -123,7 +127,7 @@ export function HolidayForm({
           ) : (
             <CalendarPlusIcon aria-hidden />
           )}
-          Add holiday
+          {t("owner.holidayForm.add")}
         </Button>
       </form>
     </>

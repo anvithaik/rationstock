@@ -5,12 +5,14 @@ import { PageFrame } from "@/components/shared/page-frame";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getCardInfoEditorData } from "@/lib/data/card-info";
 import { requireMyApprovedShop } from "@/lib/data/shops";
+import { getT } from "@/lib/i18n/server";
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
   return (
     <PageFrame
-      title="Card info"
-      description="Like your shop board: how much each card gets this month, and the rate."
+      title={t("owner.nav.cardInfo")}
+      description={t("owner.pages.cardInfoDesc")}
     >
       <Suspense
         fallback={

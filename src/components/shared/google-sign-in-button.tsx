@@ -4,6 +4,7 @@ import { Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { createClient } from "@/lib/supabase/client";
 
@@ -12,6 +13,7 @@ import { createClient } from "@/lib/supabase/client";
  * user agrees, Google -> Supabase -> our /auth/callback route.
  */
 export function GoogleSignInButton() {
+  const t = useT();
   const [pending, setPending] = useState(false);
 
   async function handleClick() {
@@ -26,7 +28,7 @@ export function GoogleSignInButton() {
 
     // On success the browser is already navigating to Google.
     if (error) {
-      toast.error("Could not start Google login. Please try again.");
+      toast.error(t("login.googleFailed"));
       setPending(false);
     }
   }
@@ -44,7 +46,7 @@ export function GoogleSignInButton() {
       ) : (
         <GoogleLogo />
       )}
-      Continue with Google
+      {t("login.continueGoogle")}
     </Button>
   );
 }

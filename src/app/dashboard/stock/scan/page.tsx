@@ -11,19 +11,21 @@ import { getCardInfoEditorData } from "@/lib/data/card-info";
 import { requireMyApprovedShop } from "@/lib/data/shops";
 import { getShopStock } from "@/lib/data/stock";
 import { aiCallsLeftToday } from "@/lib/data/voice";
+import { getT } from "@/lib/i18n/server";
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
   return (
     <PageFrame
-      title="Scan board photo"
-      description="Photograph your shop board; AI fills in the stock and card info for you to check."
+      title={t("owner.pages.scanButton")}
+      description={t("owner.pages.scanDesc")}
       actions={
         <Link
           href="/dashboard/stock"
           className={buttonVariants({ variant: "outline" })}
         >
           <ArrowLeftIcon aria-hidden />
-          Stock update
+          {t("owner.pages.stockTitle")}
         </Link>
       }
     >

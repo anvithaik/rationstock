@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 import { CARD_TYPES, ITEM_UNITS } from "@/lib/constants";
+import type { TKey } from "@/lib/i18n/translate";
 import { TIME_REGEX } from "@/lib/validations/common";
 import type { Database } from "@/types/database";
 
@@ -13,11 +14,12 @@ export const STOCK_STATUSES = [
   "expected",
 ] as const satisfies readonly StockStatus[];
 
-export const STOCK_STATUS_LABELS: Record<StockStatus, string> = {
-  available: "Available",
-  low: "Low",
-  out_of_stock: "Out of stock",
-  expected: "Expected",
+/** i18n keys (Phase 11): show with t(STOCK_STATUS_LABELS[status]). */
+export const STOCK_STATUS_LABELS: Record<StockStatus, TKey> = {
+  available: "stock.available",
+  low: "stock.low",
+  out_of_stock: "stock.out",
+  expected: "stock.expected",
 };
 
 const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
@@ -29,16 +31,16 @@ export const stockRowSchema = z
     cardType: z.enum(CARD_TYPES),
     // numeric(10,2) in the database: up to 99,999,999.99, two decimals.
     quantity: z
-      .number({ error: "Enter a number" })
-      .min(0, { error: "Can't be negative" })
-      .max(99_999_999, { error: "Too large" })
+      .number({ error: "owner.valid.number" })
+      .min(0, { error: "owner.valid.negative" })
+      .max(99_999_999, { error: "owner.valid.tooLarge" })
       .nullable(),
     unit: z.enum(ITEM_UNITS),
     status: z.enum(STOCK_STATUSES),
     expectedDate: z.string().regex(DATE_REGEX).nullable(),
   })
   .refine((row) => row.status !== "expected" || row.expectedDate !== null, {
-    error: "Choose the expected date",
+    error: "owner.valid.expectedDate",
     path: ["expectedDate"],
   });
 
@@ -65,8 +67,8 @@ export function parseQuantity(text: string): number | null | "invalid" {
 // --------------------------------------------------------------- holidays
 
 export const holidaySchema = z.object({
-  date: z.string().regex(DATE_REGEX, { error: "Choose a date" }),
-  reason: z.string().trim().max(200, { error: "Keep it under 200 characters" }),
+  date: z.string().regex(DATE_REGEX, { error: "owner.valid.date" }),
+  reason: z.string().trim().max(200, { error: "owner.valid.max200" }),
 });
 export type HolidayInput = z.input<typeof holidaySchema>;
 
@@ -77,20 +79,17 @@ export type HolidayInput = z.input<typeof holidaySchema>;
  */
 export const workingDaySchema = z
   .object({
-    date: z.string().regex(DATE_REGEX, { error: "Choose a date" }),
+    date: z.string().regex(DATE_REGEX, { error: "owner.valid.date" }),
     openingTime: z
       .string()
-      .regex(TIME_REGEX, { error: "Enter the opening time" }),
+      .regex(TIME_REGEX, { error: "owner.valid.openingTime" }),
     closingTime: z
       .string()
-      .regex(TIME_REGEX, { error: "Enter the closing time" }),
-    reason: z
-      .string()
-      .trim()
-      .max(200, { error: "Keep it under 200 characters" }),
+      .regex(TIME_REGEX, { error: "owner.valid.closingTime" }),
+    reason: z.string().trim().max(200, { error: "owner.valid.max200" }),
   })
   .refine((v) => v.closingTime > v.openingTime, {
-    error: "Closing time must be after opening time",
+    error: "owner.valid.closeAfterOpen",
     path: ["closingTime"],
   });
 export type WorkingDayInput = z.input<typeof workingDaySchema>;

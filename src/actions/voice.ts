@@ -7,6 +7,7 @@ import { requireMyApprovedShop } from "@/lib/data/shops";
 import { todayIST } from "@/lib/data/stock";
 import { writeStockRows, type StockSaveResult } from "@/lib/data/stock-write";
 import { aiCallsLeftToday, getVoiceItems } from "@/lib/data/voice";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import type { StockRowInput } from "@/lib/validations/stock";
 import {
@@ -24,11 +25,14 @@ export async function parseVoiceWithRules(
 ): Promise<
   ActionResult<{ result: ParseResult; logId: string | null; aiLeft: number }>
 > {
+  const t = await getT();
   const parsed = voiceParseRequestSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Please check the text.",
+      message: t.maybe(
+        parsed.error.issues[0]?.message ?? "owner.act.checkText",
+      ),
     };
   }
   const shop = await requireMyApprovedShop();

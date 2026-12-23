@@ -3,6 +3,7 @@
 import { DownloadIcon, ShareIcon, SquarePlusIcon } from "lucide-react";
 import { useSyncExternalStore } from "react";
 
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -88,6 +89,7 @@ export function InstallButton({
   /** Full width with the word always shown (sidebar). */
   wide?: boolean;
 } = {}) {
+  const t = useT();
   const mode = useSyncExternalStore(subscribe, currentMode, () => "hidden");
   const look = cn(
     tone === "onDark" &&
@@ -95,7 +97,9 @@ export function InstallButton({
     wide && "w-full justify-start",
   );
   const label = (
-    <span className={cn(!wide && "hidden sm:inline")}>Install app</span>
+    <span className={cn(!wide && "hidden sm:inline")}>
+      {t("install.button")}
+    </span>
   );
 
   if (mode === "hidden") return null;
@@ -104,7 +108,7 @@ export function InstallButton({
     return (
       <Button
         variant="outline"
-        aria-label="Install app"
+        aria-label={t("install.button")}
         className={look}
         onClick={async () => {
           const event = deferredPrompt;
@@ -127,7 +131,11 @@ export function InstallButton({
     <Dialog>
       <DialogTrigger
         render={
-          <Button variant="outline" aria-label="Install app" className={look} />
+          <Button
+            variant="outline"
+            aria-label={t("install.button")}
+            className={look}
+          />
         }
       >
         <DownloadIcon aria-hidden />
@@ -135,33 +143,35 @@ export function InstallButton({
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Install RationStock</DialogTitle>
-          <DialogDescription>
-            Add RationStock to your home screen to open it like an app.
-          </DialogDescription>
+          <DialogTitle>{t("install.title")}</DialogTitle>
+          <DialogDescription>{t("install.body")}</DialogDescription>
         </DialogHeader>
         <ol className="flex flex-col gap-3 text-sm">
           <li className="flex items-center gap-2">
             <span className="font-semibold">1.</span>
-            Tap the Share button
-            <ShareIcon className="size-5 text-primary" aria-label="Share" />
-            in Safari.
+            {t("install.step1Before")}
+            <ShareIcon
+              className="size-5 text-primary"
+              aria-label={t("install.share")}
+            />
+            {t("install.step1After")}
           </li>
           <li className="flex items-center gap-2">
             <span className="font-semibold">2.</span>
-            Choose
+            {t("install.step2")}
             <span className="inline-flex items-center gap-1 font-medium">
               <SquarePlusIcon className="size-5" aria-hidden />
-              Add to Home Screen
+              {t("install.addToHome")}
             </span>
           </li>
           <li className="flex items-center gap-2">
             <span className="font-semibold">3.</span>
-            Tap <span className="font-medium">Add</span>.
+            {t("install.step3Before")}{" "}
+            <span className="font-medium">{t("install.add")}</span>.
           </li>
         </ol>
         <DialogFooter>
-          <DialogClose render={<Button />}>OK</DialogClose>
+          <DialogClose render={<Button />}>{t("common.ok")}</DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

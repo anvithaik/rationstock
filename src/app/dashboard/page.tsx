@@ -29,9 +29,11 @@ import {
   getShopStock,
   getUpcomingHolidays,
 } from "@/lib/data/stock";
+import { getT } from "@/lib/i18n/server";
+import type { TKey } from "@/lib/i18n/translate";
 import { createClient } from "@/lib/supabase/server";
 import { cn } from "@/lib/utils";
-import { isStockStale, updatedAgo } from "@/lib/utils/freshness";
+import { isStockStale, timeAgo } from "@/lib/utils/freshness";
 import {
   describeOpenStatus,
   getOpenStatus,
@@ -65,6 +67,7 @@ export default function Page() {
 
 async function Overview() {
   const shop = await requireMyApprovedShop();
+  const t = await getT();
   const supabase = await createClient();
   const [{ items, cells }, holidays, reports, followers, ratings] =
     await Promise.all([
@@ -84,7 +87,7 @@ async function Overview() {
     ]);
 
   const now = currentTime();
-  const status = describeOpenStatus(getOpenStatus(shop, holidays, now));
+  const status = describeOpenStatus(getOpenStatus(shop, holidays, now), t);
 
   const totalCells = items.length * 4;
   const activeIds = new Set(items.map((item) => item.id));
@@ -133,7 +136,7 @@ async function Overview() {
               // eslint-disable-next-line @next/next/no-img-element -- public Storage URL
               <img
                 src={shop.photo_url}
-                alt={`Photo of ${shop.shop_name}`}
+                alt={t("owner.overview.photoOf", { shop: shop.shop_name })}
                 className="size-full object-cover"
               />
             ) : (
@@ -145,7 +148,7 @@ async function Overview() {
               {shop.shop_name}
             </h1>
             <p className="text-sm text-white/85">
-              ARD {shop.ard_number} · {shop.place}
+              {t("common.ard", { ard: shop.ard_number })} · {shop.place}
             </p>
             {/* white pill: the green/amber/red status stays readable on red */}
             <span className="mt-1 w-fit rounded-full bg-white">
@@ -154,11 +157,13 @@ async function Overview() {
           </div>
         </div>
         <div className="relative mt-3 flex flex-col gap-1 text-sm text-white/90">
-          <p>Timings: {timingsText(shop)}</p>
+          <p>{t("home.timings", { text: timingsText(shop, t) })}</p>
           {nextHoliday && (
             <p className="flex items-center gap-2">
               <CalendarOffIcon className="size-4" aria-hidden />
-              Next holiday: {formatDateIST(nextHoliday.date)}
+              {t("owner.overview.nextHoliday", {
+                date: formatDateIST(nextHoliday.date),
+              })}
               {nextHoliday.reason ? ` (${nextHoliday.reason})` : ""}
             </p>
           )}
@@ -174,20 +179,24 @@ async function Overview() {
           <AlertTriangleIcon className="size-5 shrink-0" aria-hidden />
           <p className="flex-1">
             {lastUpdate
-              ? `Stock not updated for more than a day (${updatedAgo(lastUpdate, now).toLowerCase()}). Customers see it as outdated.`
-              : "Stock has never been saved. Customers can't see your stock yet."}
+              ? t("owner.overview.staleSince", {
+                  ago: timeAgo(lastUpdate, now, t.lang),
+                })
+              : t("owner.overview.neverSaved")}
           </p>
           <Link
             href="/dashboard/stock"
             className={buttonVariants({ variant: "outline" })}
           >
-            Update now
+            {t("owner.overview.updateNow")}
           </Link>
         </section>
       ) : (
         lastUpdate && (
           <p className="text-sm text-muted-foreground">
-            Stock {updatedAgo(lastUpdate, now).toLowerCase()}.
+            {t("owner.overview.stockUpdated", {
+              ago: timeAgo(lastUpdate, now, t.lang),
+            })}
           </p>
         )
       )}
@@ -197,42 +206,47 @@ async function Overview() {
         <Stat
           icon={PackageIcon}
           tone="dark"
-          label="Out of stock"
+          label={t("owner.overview.outOfStock")}
           value={`${outCells} / ${totalCells}`}
           hint={
             unsetCells > 0
-              ? `${unsetCells} not set yet`
-              : "item × card combinations"
+              ? t("owner.overview.notSetYet", { n: unsetCells })
+              : t("owner.overview.combinations")
           }
         />
         <Stat
           icon={FlagIcon}
           tone="light"
-          label="Open reports"
+          label={t("owner.overview.openReports")}
           value={String(reports.count ?? 0)}
-          hint="Wrong stock reported by customers"
+          hint={t("owner.overview.openReportsHint")}
           href="/dashboard/feedback"
         />
         <Stat
           icon={UsersIcon}
           tone="dark"
-          label="Followers"
+          label={t("owner.overview.followers")}
           value={String(followers.data ?? 0)}
-          hint="Customers who chose your shop"
+          hint={t("owner.overview.followersHint")}
         />
         <Stat
           icon={StarIcon}
           tone="light"
-          label="Rating"
+          label={t("owner.overview.rating")}
           value={averageRating === null ? "—" : averageRating.toFixed(1)}
-          hint={`${ratingList.length} review${ratingList.length === 1 ? "" : "s"}`}
+          hint={t(
+            ratingList.length === 1
+              ? "owner.overview.reviewsOne"
+              : "owner.overview.reviewsOther",
+            { n: ratingList.length },
+          )}
           href="/dashboard/feedback"
         />
       </section>
 
       {/* Tiles: shortcuts to the dashboard's existing pages */}
       <nav
-        aria-label="Shortcuts"
+        aria-label={t("owner.overview.shortcuts")}
         className="grid grid-cols-3 gap-3 md:grid-cols-5"
       >
         {TILES.map(({ href, label, icon: Icon }) => (
@@ -244,7 +258,7 @@ async function Overview() {
             <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
               <Icon className="size-6" aria-hidden />
             </span>
-            {label}
+            {t(label)}
           </Link>
         ))}
       </nav>
@@ -259,17 +273,45 @@ async function Overview() {
  * Shortcut tiles (reference design: "Scan Item / Update Stock / …"), each
  * opening a page the dashboard ALREADY has — no new features.
  */
-const TILES: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/dashboard/stock", label: "Update stock", icon: PencilLineIcon },
-  { href: "/dashboard/voice", label: "Voice update", icon: MicIcon },
-  { href: "/dashboard/stock/scan", label: "Scan board", icon: CameraIcon },
-  { href: "/dashboard/card-stock", label: "Card-wise stock", icon: IdCardIcon },
-  { href: "/dashboard/card-info", label: "Card info", icon: ReceiptTextIcon },
-  { href: "/dashboard/holidays", label: "Holidays", icon: CalendarOffIcon },
-  { href: "/dashboard/notifications", label: "Notifications", icon: BellIcon },
-  { href: "/dashboard/banners", label: "Banners", icon: ImageIcon },
-  { href: "/dashboard/help", label: "Complaints & help", icon: LifeBuoyIcon },
-  { href: "/dashboard/profile", label: "Shop profile", icon: StoreIcon },
+const TILES: { href: string; label: TKey; icon: LucideIcon }[] = [
+  {
+    href: "/dashboard/stock",
+    label: "owner.overview.tileStock",
+    icon: PencilLineIcon,
+  },
+  {
+    href: "/dashboard/voice",
+    label: "owner.overview.tileVoice",
+    icon: MicIcon,
+  },
+  {
+    href: "/dashboard/stock/scan",
+    label: "owner.overview.tileScan",
+    icon: CameraIcon,
+  },
+  {
+    href: "/dashboard/card-stock",
+    label: "owner.nav.cardStock",
+    icon: IdCardIcon,
+  },
+  {
+    href: "/dashboard/card-info",
+    label: "owner.nav.cardInfo",
+    icon: ReceiptTextIcon,
+  },
+  {
+    href: "/dashboard/holidays",
+    label: "owner.nav.holidays",
+    icon: CalendarOffIcon,
+  },
+  {
+    href: "/dashboard/notifications",
+    label: "owner.nav.notifications",
+    icon: BellIcon,
+  },
+  { href: "/dashboard/banners", label: "owner.nav.banners", icon: ImageIcon },
+  { href: "/dashboard/help", label: "owner.nav.help", icon: LifeBuoyIcon },
+  { href: "/dashboard/profile", label: "owner.nav.profile", icon: StoreIcon },
 ];
 
 /** Number card with a round red or yellow icon on the left. */

@@ -8,6 +8,7 @@ import {
   groupArrivals,
   type ArrivedItem,
 } from "@/lib/push/messages";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   roundQuantity,
@@ -41,9 +42,10 @@ export async function writeStockRows(
   rows: StockRowInput[],
   source: "manual" | "voice" | "photo",
 ): Promise<StockSaveResult> {
+  const t = await getT();
   const parsed = stockSaveSchema.safeParse({ rows });
   if (!parsed.success) {
-    return { ok: false, message: "Some values are not valid. Please check." };
+    return { ok: false, message: t("owner.act.stockInvalid") };
   }
 
   const today = todayIST();
@@ -56,7 +58,7 @@ export async function writeStockRows(
   if (pastDate) {
     return {
       ok: false,
-      message: "An expected date is in the past. Choose today or a later date.",
+      message: t("owner.act.stockPastDate"),
     };
   }
 
@@ -85,7 +87,7 @@ export async function writeStockRows(
   if (error) {
     return {
       ok: false,
-      message: "Could not save the stock. Please try again.",
+      message: t("owner.act.stockFailed"),
     };
   }
 

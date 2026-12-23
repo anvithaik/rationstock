@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
+import { useT } from "@/components/i18n/language-provider";
 import { cn } from "@/lib/utils";
 
 type Banner = {
@@ -20,6 +21,7 @@ type Banner = {
  * IntersectionObserver tells us which banner is mostly on screen.
  */
 export function BannerCarousel({ banners }: { banners: Banner[] }) {
+  const t = useT();
   const listRef = useRef<HTMLUListElement>(null);
   const [current, setCurrent] = useState(0);
 
@@ -50,7 +52,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
   }
 
   return (
-    <section aria-label="Offers and notices" aria-roledescription="carousel">
+    <section aria-label={t("banner.region")} aria-roledescription="carousel">
       <ul
         ref={listRef}
         className="-mx-4 flex snap-x snap-mandatory [scrollbar-width:none] gap-3 overflow-x-auto scroll-smooth px-4 pb-2 [&::-webkit-scrollbar]:hidden"
@@ -60,7 +62,10 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
             key={banner.id}
             data-index={index}
             aria-roledescription="slide"
-            aria-label={`${index + 1} of ${banners.length}`}
+            aria-label={t("banner.slide", {
+              n: index + 1,
+              total: banners.length,
+            })}
             className={cn(
               "relative shrink-0 snap-center overflow-hidden rounded-xl border bg-muted",
               banners.length === 1 ? "w-full" : "w-[88%] sm:w-[70%]",
@@ -73,7 +78,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
             {/* eslint-disable-next-line @next/next/no-img-element -- public Storage URL */}
             <img
               src={banner.image_url}
-              alt={banner.title ?? "Shop banner"}
+              alt={banner.title ?? t("banner.alt")}
               loading={index === 0 ? "eager" : "lazy"}
               className="aspect-[2/1] w-full object-cover md:aspect-[4/1]"
             />
@@ -98,7 +103,7 @@ export function BannerCarousel({ banners }: { banners: Banner[] }) {
               key={banner.id}
               type="button"
               onClick={() => goTo(index)}
-              aria-label={`Show banner ${index + 1}`}
+              aria-label={t("banner.show", { n: index + 1 })}
               aria-current={index === current}
               // 24px tap area around a small dot (easy to hit on a phone).
               className="flex size-6 items-center justify-center"

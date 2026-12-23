@@ -2,6 +2,7 @@
 
 import { CheckCircle2Icon } from "lucide-react";
 
+import { useT } from "@/components/i18n/language-provider";
 import { CARD_TYPE_INFO, CARD_TYPES, type CardType } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 
@@ -19,10 +20,11 @@ export function CardTypePicker({
   onChange: (value: CardType) => void;
   invalid?: boolean;
 }) {
+  const t = useT();
   return (
     <div
       role="radiogroup"
-      aria-label="Ration card type"
+      aria-label={t("card.typeAria")}
       aria-invalid={invalid}
       className="grid grid-cols-1 gap-3 sm:grid-cols-2"
     >
@@ -58,7 +60,9 @@ export function CardTypePicker({
             </span>
             <span className="flex flex-col">
               <span className="font-semibold">
-                {info.colourEn} · {info.colourMl}
+                {t.lang === "ml"
+                  ? `${info.colourMl} · ${info.colourEn}`
+                  : `${info.colourEn} · ${info.colourMl}`}
               </span>
               <span className="text-sm text-muted-foreground">
                 {info.name} ({info.commonName})

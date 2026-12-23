@@ -6,16 +6,12 @@ import type { ActionResult } from "@/lib/action-result";
 import type { CardType } from "@/lib/constants";
 import { writeCardInfo } from "@/lib/data/card-info";
 import { requireMyApprovedShop } from "@/lib/data/shops";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   cardInfoFormSchema,
   type CardInfoFormInput,
 } from "@/lib/validations/card-info";
-
-const FAILED: ActionResult = {
-  ok: false,
-  message: "Couldn't save. Please try again.",
-};
 
 /**
  * Saves one card tab of the shop's board. Filled rows are inserted or
@@ -26,16 +22,20 @@ const FAILED: ActionResult = {
 export async function saveCardInfo(
   input: CardInfoFormInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = cardInfoFormSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Please check the boxes.",
+      message: t.maybe(
+        parsed.error.issues[0]?.message ?? "owner.act.checkBoxes",
+      ),
     };
   }
   const shop = await requireMyApprovedShop();
   const { cardType, rows } = parsed.data;
-  if (!(await writeCardInfo(shop.id, cardType, rows))) return FAILED;
+  if (!(await writeCardInfo(shop.id, cardType, rows)))
+    return { ok: false, message: t("common.couldNotSave") };
 
   revalidatePath("/dashboard/card-info");
   return { ok: true };
@@ -43,8 +43,9 @@ export async function saveCardInfo(
 
 /** "Use the default list": removes the shop's own rows for one card. */
 export async function resetCardInfo(cardType: CardType): Promise<ActionResult> {
+  const t = await getT();
   const parsed = cardInfoFormSchema.shape.cardType.safeParse(cardType);
-  if (!parsed.success) return FAILED;
+  if (!parsed.success) return { ok: false, message: t("common.couldNotSave") };
   const shop = await requireMyApprovedShop();
   const supabase = await createClient();
   const { error } = await supabase
@@ -52,7 +53,7 @@ export async function resetCardInfo(cardType: CardType): Promise<ActionResult> {
     .delete()
     .eq("shop_id", shop.id)
     .eq("card_type", parsed.data);
-  if (error) return FAILED;
+  if (error) return { ok: false, message: t("common.couldNotSave") };
   revalidatePath("/dashboard/card-info");
   return { ok: true };
 }

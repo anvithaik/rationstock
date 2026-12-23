@@ -1,6 +1,7 @@
 "use server";
 
 import type { ActionResult } from "@/lib/action-result";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 
 /**
@@ -16,7 +17,7 @@ export async function signOut(): Promise<ActionResult> {
   const supabase = await createClient();
   const { error } = await supabase.auth.signOut();
   if (error) {
-    return { ok: false, message: "Couldn't log out. Please try again." };
+    return { ok: false, message: (await getT())("logout.failed") };
   }
   return { ok: true };
 }

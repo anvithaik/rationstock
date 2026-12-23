@@ -8,6 +8,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { updateHoliday } from "@/actions/holidays";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -34,6 +35,7 @@ export function HolidayEditDialog({
   today: string;
   weeklyOff: number[];
 }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const current = { date: holiday.date, reason: holiday.reason ?? "" };
@@ -44,7 +46,7 @@ export function HolidayEditDialog({
   const { errors, isSubmitting, isDirty } = form.formState;
 
   async function onSubmit(values: HolidayInput) {
-    const problem = holidayDateProblem(values.date, today, weeklyOff);
+    const problem = holidayDateProblem(values.date, today, weeklyOff, t);
     if (problem) {
       form.setError("date", { message: problem });
       return;
@@ -54,7 +56,7 @@ export function HolidayEditDialog({
       form.setError("date", { message: result.message });
       return;
     }
-    toast.success("Holiday updated.");
+    toast.success(t("owner.holidayForm.updated"));
     setOpen(false);
     router.refresh();
   }
@@ -73,7 +75,7 @@ export function HolidayEditDialog({
     >
       <DialogTrigger render={<Button variant="outline" />}>
         <PencilIcon aria-hidden />
-        Edit
+        {t("owner.holidayForm.edit")}
       </DialogTrigger>
       <DialogContent>
         <form
@@ -82,13 +84,15 @@ export function HolidayEditDialog({
           className="flex flex-col gap-4"
         >
           <DialogHeader>
-            <DialogTitle>Edit holiday</DialogTitle>
+            <DialogTitle>{t("owner.holidayForm.editTitle")}</DialogTitle>
             <DialogDescription>
-              Change the date or the reason. Customers see the change at once.
+              {t("owner.holidayForm.editBody")}
             </DialogDescription>
           </DialogHeader>
           <Field data-invalid={!!errors.date}>
-            <FieldLabel htmlFor={dateId}>Date</FieldLabel>
+            <FieldLabel htmlFor={dateId}>
+              {t("owner.holidayForm.date")}
+            </FieldLabel>
             <Input
               id={dateId}
               type="date"
@@ -99,10 +103,12 @@ export function HolidayEditDialog({
             <FieldError errors={[errors.date]} />
           </Field>
           <Field data-invalid={!!errors.reason}>
-            <FieldLabel htmlFor={reasonId}>Reason (optional)</FieldLabel>
+            <FieldLabel htmlFor={reasonId}>
+              {t("owner.holidayForm.reason")}
+            </FieldLabel>
             <Input
               id={reasonId}
-              placeholder="e.g. Onam, stock audit"
+              placeholder={t("owner.holidayForm.reasonPlaceholder")}
               maxLength={200}
               aria-invalid={!!errors.reason}
               {...form.register("reason")}
@@ -111,13 +117,13 @@ export function HolidayEditDialog({
           </Field>
           <DialogFooter>
             <DialogClose render={<Button variant="outline" />}>
-              Cancel
+              {t("common.cancel")}
             </DialogClose>
             <Button type="submit" disabled={isSubmitting || !isDirty}>
               {isSubmitting && (
                 <Loader2Icon className="animate-spin" aria-hidden />
               )}
-              Save
+              {t("common.save")}
             </Button>
           </DialogFooter>
         </form>

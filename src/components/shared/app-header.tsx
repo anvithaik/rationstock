@@ -1,5 +1,6 @@
 import Link from "next/link";
 
+import { LanguageToggle } from "@/components/i18n/language-toggle";
 import { BrandLogo, AccentWave } from "@/components/shared/brand-logo";
 import { InstallButton } from "@/components/shared/install-button";
 import { LogoutButton } from "@/components/shared/logout-button";
@@ -19,11 +20,14 @@ export function AppHeader({
   section,
   menu,
   phoneOnly = false,
+  language = false,
 }: {
   section: string;
   /** Optional mobile menu button (Super Admin layout). */
   menu?: React.ReactNode;
   phoneOnly?: boolean;
+  /** Show the മലയാളം/English switch (not in the English-only admin). */
+  language?: boolean;
 }) {
   return (
     <header className={cn("sticky top-0 z-30", phoneOnly && "md:hidden")}>
@@ -38,6 +42,7 @@ export function AppHeader({
             <BrandLogo tone="onDark" size="sm" subtitle={section} />
           </Link>
           <div className="ml-auto flex shrink-0 items-center gap-1">
+            {language && <LanguageToggle tone="onDark" />}
             <InstallButton tone="onDark" />
             <LogoutButton tone="onDark" />
           </div>

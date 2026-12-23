@@ -4,6 +4,8 @@ import type { ActionFailure, ActionResult } from "@/lib/action-result";
 import { STORAGE_BUCKETS } from "@/lib/constants";
 import { requireUser } from "@/lib/auth/session";
 import { requireMyApprovedShop } from "@/lib/data/shops";
+import { getT } from "@/lib/i18n/server";
+import type { T } from "@/lib/i18n/translate";
 import { createClient } from "@/lib/supabase/server";
 import { isShopPhotoPath, storagePathFromPublicUrl } from "@/lib/utils/storage";
 import {
@@ -25,17 +27,18 @@ import {
  *   - only a rejected shop can be resubmitted (resubmit_shop function).
  */
 
-const INVALID_FORM: ActionFailure = {
+const invalidForm = (t: T): ActionFailure => ({
   ok: false,
-  message: "Please check the form and try again.",
-};
+  message: t("common.checkForm"),
+});
 
 /** New registration. Returns the new shop's id (needed for the photo upload). */
 export async function registerShop(
   input: ShopFormInput,
 ): Promise<ActionResult<{ shopId: string }>> {
+  const t = await getT();
   const parsed = shopFormSchema.safeParse(input);
-  if (!parsed.success) return INVALID_FORM;
+  if (!parsed.success) return invalidForm(t);
 
   const user = await requireUser();
   const supabase = await createClient();
@@ -46,7 +49,7 @@ export async function registerShop(
     .select("id")
     .single();
 
-  if (error) return { ok: false, ...shopSaveErrorMessage(error) };
+  if (error) return { ok: false, ...shopSaveErrorMessage(error, t) };
   return { ok: true, data: { shopId: data.id } };
 }
 
@@ -54,8 +57,9 @@ export async function registerShop(
 export async function resubmitShop(
   input: ShopFormInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = shopFormSchema.safeParse(input);
-  if (!parsed.success) return INVALID_FORM;
+  if (!parsed.success) return invalidForm(t);
 
   const user = await requireUser();
   const supabase = await createClient();
@@ -70,7 +74,7 @@ export async function resubmitShop(
   if (!shop || shop.status !== "rejected") {
     return {
       ok: false,
-      message: "Only a rejected registration can be edited.",
+      message: t("owner.act.onlyRejected"),
     };
   }
 
@@ -78,13 +82,14 @@ export async function resubmitShop(
     .from("shops")
     .update(toShopDetails(parsed.data))
     .eq("id", shop.id);
-  if (updateError) return { ok: false, ...shopSaveErrorMessage(updateError) };
+  if (updateError)
+    return { ok: false, ...shopSaveErrorMessage(updateError, t) };
 
   const { error: resubmitError } = await supabase.rpc("resubmit_shop", {
     p_shop_id: shop.id,
   });
   if (resubmitError) {
-    return { ok: false, message: "Could not resubmit. Please try again." };
+    return { ok: false, message: t("owner.act.resubmitFailed") };
   }
 
   return { ok: true };
@@ -97,6 +102,7 @@ export async function resubmitShop(
  * after registering). Replacing deletes the old file.
  */
 export async function saveShopPhoto(path: string): Promise<ActionResult> {
+  const t = await getT();
   const user = await requireUser();
   const supabase = await createClient();
 
@@ -106,19 +112,19 @@ export async function saveShopPhoto(path: string): Promise<ActionResult> {
     .eq("owner_id", user.id)
     .maybeSingle();
 
-  if (!shop) return { ok: false, message: "Shop not found." };
+  if (!shop) return { ok: false, message: t("owner.act.shopNotFound") };
 
   const canChange =
     shop.status === "approved" ||
     shop.status === "rejected" ||
     (shop.status === "pending" && shop.photo_url === null);
   if (!canChange) {
-    return { ok: false, message: "The photo can't be changed right now." };
+    return { ok: false, message: t("owner.act.photoLocked") };
   }
 
   // Only accept a file inside this shop's own folder.
   if (!isShopPhotoPath(path, shop.id)) {
-    return { ok: false, message: "Invalid photo." };
+    return { ok: false, message: t("owner.act.invalidPhoto") };
   }
 
   const bucket = supabase.storage.from(STORAGE_BUCKETS.shopPhotos);
@@ -128,7 +134,7 @@ export async function saveShopPhoto(path: string): Promise<ActionResult> {
     .from("shops")
     .update({ photo_url: photoUrl })
     .eq("id", shop.id);
-  if (error) return { ok: false, message: "Could not save the photo." };
+  if (error) return { ok: false, message: t("owner.act.photoSaveFailed") };
 
   // Best effort: remove the old photo so storage doesn't fill up.
   const oldPath = shop.photo_url
@@ -149,8 +155,9 @@ export async function saveShopPhoto(path: string): Promise<ActionResult> {
 export async function updateShopProfile(
   input: ShopFormInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = shopProfileSchema.safeParse(input);
-  if (!parsed.success) return INVALID_FORM;
+  if (!parsed.success) return invalidForm(t);
 
   const shop = await requireMyApprovedShop();
   const supabase = await createClient();
@@ -159,6 +166,6 @@ export async function updateShopProfile(
     .update(toShopProfileUpdate(parsed.data))
     .eq("id", shop.id);
 
-  if (error) return { ok: false, ...shopSaveErrorMessage(error) };
+  if (error) return { ok: false, ...shopSaveErrorMessage(error, t) };
   return { ok: true };
 }

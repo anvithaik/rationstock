@@ -6,12 +6,14 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { updateFullName } from "@/actions/customer";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 
 /** Profile: the customer's name (starts as the Google account name). */
 export function NameForm({ initialName }: { initialName: string }) {
+  const t = useT();
   const router = useRouter();
   const [name, setName] = useState(initialName);
   const [saved, setSaved] = useState(initialName);
@@ -28,7 +30,7 @@ export function NameForm({ initialName }: { initialName: string }) {
       }
       setError(null);
       setSaved(name.trim());
-      toast.success("Name saved.");
+      toast.success(t("profile.nameSaved"));
       router.refresh();
     });
   }
@@ -36,7 +38,7 @@ export function NameForm({ initialName }: { initialName: string }) {
   return (
     <form onSubmit={save} noValidate className="flex items-start gap-2">
       <Field data-invalid={!!error} className="flex-1">
-        <FieldLabel htmlFor="full-name">Name</FieldLabel>
+        <FieldLabel htmlFor="full-name">{t("profile.name")}</FieldLabel>
         <Input
           id="full-name"
           value={name}
@@ -54,7 +56,7 @@ export function NameForm({ initialName }: { initialName: string }) {
         disabled={pending || name.trim() === saved}
       >
         {pending && <Loader2Icon className="animate-spin" aria-hidden />}
-        Save
+        {t("common.save")}
       </Button>
     </form>
   );

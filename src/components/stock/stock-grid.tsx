@@ -7,11 +7,13 @@ import { toast } from "sonner";
 
 import { saveStock } from "@/actions/stock";
 import { useAskToNotify } from "@/components/dashboard/notify-arrivals";
+import { useT } from "@/components/i18n/language-provider";
 import { NativeSelect } from "@/components/shared/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
+  cardColour,
   CARD_TYPE_INFO,
   CARD_TYPES,
   isItemUnit,
@@ -20,6 +22,7 @@ import {
   type ItemUnit,
 } from "@/lib/constants";
 import type { StockCell, StockItem } from "@/lib/data/stock";
+import type { TKey } from "@/lib/i18n/translate";
 import { OFFLINE_SAVE_MESSAGE, isOffline } from "@/lib/offline/network";
 import { cn } from "@/lib/utils";
 import {
@@ -62,19 +65,22 @@ function initialState(items: StockItem[], cells: StockCell[]): GridState {
   return state;
 }
 
-/** Problems that block saving, per cell key. `today` = "yyyy-MM-dd" (IST). */
-function findErrors(state: GridState, today: string): Record<string, string> {
-  const errors: Record<string, string> = {};
+/**
+ * Problems that block saving, per cell key (as i18n keys).
+ * `today` = "yyyy-MM-dd" (IST).
+ */
+function findErrors(state: GridState, today: string): Record<string, TKey> {
+  const errors: Record<string, TKey> = {};
   for (const [key, row] of Object.entries(state)) {
     const quantity = parseQuantity(row.quantityText);
     if (quantity === "invalid") {
-      errors[key] = "Enter a number (0 or more)";
+      errors[key] = "owner.grid.errNumber";
     } else if (quantity !== null && quantity > 99_999_999) {
-      errors[key] = "That number is too large";
+      errors[key] = "owner.grid.errLarge";
     } else if (row.status === "expected" && row.expectedDate === "") {
-      errors[key] = "Choose the expected date";
+      errors[key] = "owner.grid.errDate";
     } else if (row.status === "expected" && row.expectedDate < today) {
-      errors[key] = "This date has passed. Choose today or a later date";
+      errors[key] = "owner.grid.errPast";
     }
   }
   return errors;
@@ -94,6 +100,7 @@ export function StockGrid({
   /** Today in India time, "yyyy-MM-dd" (from the server). */
   today: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const askToNotify = useAskToNotify();
   const [pending, startTransition] = useTransition();
@@ -171,13 +178,13 @@ export function StockGrid({
       }
       return next;
     });
-    toast.info("AAY stock copied to PHH. Press Save all to keep it.");
+    toast.info(t("owner.grid.copied"));
   }
 
   function saveAll() {
     if (Object.keys(errors).length > 0) {
       setShowErrors(true);
-      toast.error("Please fix the highlighted items first.");
+      toast.error(t("owner.grid.fixFirst"));
       return;
     }
     const payload: StockRowInput[] = [];
@@ -201,7 +208,7 @@ export function StockGrid({
     }
 
     if (isOffline()) {
-      toast.error(OFFLINE_SAVE_MESSAGE);
+      toast.error(t(OFFLINE_SAVE_MESSAGE));
       return;
     }
     startTransition(async () => {
@@ -212,7 +219,7 @@ export function StockGrid({
       }
       setSaved(rows);
       setShowErrors(false);
-      toast.success("Stock saved. Customers can see it now.");
+      toast.success(t("owner.grid.saved"));
       // Phase 8: new arrivals → "Tell customers?" (no arrivals → nothing).
       askToNotify(result.data.arrivals);
       router.refresh();
@@ -222,7 +229,7 @@ export function StockGrid({
   if (items.length === 0) {
     return (
       <p className="rounded-xl border border-dashed p-8 text-center text-muted-foreground">
-        No items yet. The Super Admin adds ration items.
+        {t("owner.grid.noItems")}
       </p>
     );
   }
@@ -247,22 +254,26 @@ export function StockGrid({
           </TabsList>
           <Button variant="outline" onClick={copyAayToPhh}>
             <CopyIcon aria-hidden />
-            Copy AAY to PHH
+            {t("owner.grid.copy")}
           </Button>
         </div>
 
         {CARD_TYPES.map((cardType) => (
           <TabsContent key={cardType} value={cardType} className="mt-3">
             <p className="mb-3 text-sm text-muted-foreground">
-              {CARD_TYPE_INFO[cardType].name} ·{" "}
-              {CARD_TYPE_INFO[cardType].colourEn}
+              {CARD_TYPE_INFO[cardType].name} · {cardColour(cardType, t.lang)}
             </p>
             <ul className="flex flex-col gap-3">
               {items.map((item) => {
                 const key = keyOf(item.id, cardType);
                 const row = rows[key];
                 if (!row) return null;
-                const error = showErrors ? errors[key] : undefined;
+                const errorKey = showErrors ? errors[key] : undefined;
+                const error = errorKey ? t(errorKey) : undefined;
+                const [first, second] =
+                  t.lang === "ml"
+                    ? [item.name_ml, item.name_en]
+                    : [item.name_en, item.name_ml];
                 const id = `stock-${item.id}-${cardType}`;
                 return (
                   <li
@@ -274,9 +285,9 @@ export function StockGrid({
                   >
                     <div className="flex flex-wrap items-start justify-between gap-2">
                       <p className="font-semibold">
-                        {item.name_en}
+                        {first}
                         <span className="ml-2 font-normal text-muted-foreground">
-                          {item.name_ml}
+                          {second}
                         </span>
                       </p>
                       <Button
@@ -284,7 +295,7 @@ export function StockGrid({
                         onClick={() => markOutForAllCards(item.id)}
                       >
                         <PackageXIcon aria-hidden />
-                        Out of stock for all cards
+                        {t("owner.grid.outAll")}
                       </Button>
                     </div>
 
@@ -294,7 +305,7 @@ export function StockGrid({
                           htmlFor={`${id}-qty`}
                           className="text-sm font-medium"
                         >
-                          Quantity
+                          {t("owner.grid.quantity")}
                         </label>
                         <Input
                           id={`${id}-qty`}
@@ -311,7 +322,7 @@ export function StockGrid({
                           htmlFor={`${id}-unit`}
                           className="text-sm font-medium"
                         >
-                          Unit
+                          {t("owner.grid.unit")}
                         </label>
                         <NativeSelect
                           id={`${id}-unit`}
@@ -326,7 +337,7 @@ export function StockGrid({
                         >
                           {ITEM_UNITS.map((unit) => (
                             <option key={unit} value={unit}>
-                              {unit}
+                              {t(`units.${unit}`)}
                             </option>
                           ))}
                         </NativeSelect>
@@ -336,7 +347,7 @@ export function StockGrid({
                           htmlFor={`${id}-status`}
                           className="text-sm font-medium"
                         >
-                          Status
+                          {t("owner.grid.status")}
                         </label>
                         <NativeSelect
                           id={`${id}-status`}
@@ -350,7 +361,7 @@ export function StockGrid({
                         >
                           {STOCK_STATUSES.map((status) => (
                             <option key={status} value={status}>
-                              {STOCK_STATUS_LABELS[status]}
+                              {t(STOCK_STATUS_LABELS[status])}
                             </option>
                           ))}
                         </NativeSelect>
@@ -363,7 +374,7 @@ export function StockGrid({
                           htmlFor={`${id}-date`}
                           className="text-sm font-medium"
                         >
-                          Expected on
+                          {t("owner.grid.expectedOn")}
                         </label>
                         <Input
                           id={`${id}-date`}
@@ -395,12 +406,17 @@ export function StockGrid({
       <div className="sticky bottom-16 z-10 flex items-center justify-between gap-3 rounded-xl border bg-background/95 p-3 shadow-lg backdrop-blur md:bottom-4">
         <p className="text-sm text-muted-foreground" aria-live="polite">
           {changed === 0
-            ? "No changes. Save all still marks everything as checked now."
-            : `${changed} unsaved change${changed === 1 ? "" : "s"}`}
+            ? t("owner.grid.noChanges")
+            : t(
+                changed === 1
+                  ? "owner.grid.unsavedOne"
+                  : "owner.grid.unsavedOther",
+                { n: changed },
+              )}
         </p>
         <Button size="lg" onClick={saveAll} disabled={pending}>
           {pending && <Loader2Icon className="animate-spin" aria-hidden />}
-          Save all
+          {t("owner.grid.saveAll")}
         </Button>
       </div>
     </div>

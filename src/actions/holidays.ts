@@ -5,6 +5,8 @@ import { z } from "zod";
 import type { ActionResult } from "@/lib/action-result";
 import { requireMyApprovedShop } from "@/lib/data/shops";
 import { todayIST } from "@/lib/data/stock";
+import { getT } from "@/lib/i18n/server";
+import type { T } from "@/lib/i18n/translate";
 import { createClient } from "@/lib/supabase/server";
 import {
   holidayDateProblem,
@@ -26,22 +28,23 @@ import {
  * actions return the new row's id.
  */
 
-const TAKEN = "This date already has a holiday or a special working day.";
+const TAKEN = "owner.act.dateTaken";
 
 // ── Holidays ─────────────────────────────────────────────────────────────────
 
 /** Common checks for add/edit. Returns an error message or null. */
-const holidayProblem = (date: string, weeklyOff: number[]) =>
-  holidayDateProblem(date, todayIST(), weeklyOff);
+const holidayProblem = (date: string, weeklyOff: number[], t: T) =>
+  holidayDateProblem(date, todayIST(), weeklyOff, t);
 
 export async function addHoliday(
   input: HolidayInput,
 ): Promise<ActionResult<{ id: string }>> {
+  const t = await getT();
   const parsed = holidaySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Please choose a date." };
+  if (!parsed.success) return { ok: false, message: t("owner.act.chooseDate") };
 
   const shop = await requireMyApprovedShop();
-  const problem = holidayProblem(parsed.data.date, shop.weekly_off);
+  const problem = holidayProblem(parsed.data.date, shop.weekly_off, t);
   if (problem) return { ok: false, message: problem };
 
   const supabase = await createClient();
@@ -56,9 +59,9 @@ export async function addHoliday(
     .select("id")
     .single();
 
-  if (error?.code === "23505") return { ok: false, message: TAKEN };
+  if (error?.code === "23505") return { ok: false, message: t(TAKEN) };
   if (error || !data) {
-    return { ok: false, message: "Could not save. Please try again." };
+    return { ok: false, message: t("common.couldNotSave") };
   }
   return { ok: true, data: { id: data.id } };
 }
@@ -68,14 +71,15 @@ export async function updateHoliday(
   id: string,
   input: HolidayInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   if (!z.uuid().safeParse(id).success) {
-    return { ok: false, message: "Invalid holiday." };
+    return { ok: false, message: t("owner.act.invalidHoliday") };
   }
   const parsed = holidaySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Please choose a date." };
+  if (!parsed.success) return { ok: false, message: t("owner.act.chooseDate") };
 
   const shop = await requireMyApprovedShop();
-  const problem = holidayProblem(parsed.data.date, shop.weekly_off);
+  const problem = holidayProblem(parsed.data.date, shop.weekly_off, t);
   if (problem) return { ok: false, message: problem };
 
   const supabase = await createClient();
@@ -89,18 +93,19 @@ export async function updateHoliday(
     .eq("kind", "holiday")
     .select("id");
 
-  if (error?.code === "23505") return { ok: false, message: TAKEN };
-  if (error) return { ok: false, message: "Could not save. Please try again." };
+  if (error?.code === "23505") return { ok: false, message: t(TAKEN) };
+  if (error) return { ok: false, message: t("common.couldNotSave") };
   if (!data || data.length === 0) {
-    return { ok: false, message: "This holiday was not found." };
+    return { ok: false, message: t("owner.act.holidayNotFound") };
   }
   return { ok: true };
 }
 
 /** Deletes a holiday OR a special working day. */
 export async function deleteHoliday(id: string): Promise<ActionResult> {
+  const t = await getT();
   if (!z.uuid().safeParse(id).success) {
-    return { ok: false, message: "Invalid holiday." };
+    return { ok: false, message: t("owner.act.invalidHoliday") };
   }
   const shop = await requireMyApprovedShop();
   const supabase = await createClient();
@@ -110,15 +115,14 @@ export async function deleteHoliday(id: string): Promise<ActionResult> {
     .delete()
     .eq("id", id)
     .eq("shop_id", shop.id);
-  if (error)
-    return { ok: false, message: "Could not delete. Please try again." };
+  if (error) return { ok: false, message: t("owner.act.couldNotDelete") };
   return { ok: true };
 }
 
 // ── Special working days ─────────────────────────────────────────────────────
 
-const workingDayProblem = (date: string, weeklyOff: number[]) =>
-  workingDayDateProblem(date, todayIST(), weeklyOff);
+const workingDayProblem = (date: string, weeklyOff: number[], t: T) =>
+  workingDayDateProblem(date, todayIST(), weeklyOff, t);
 
 const toRow = (v: z.infer<typeof workingDaySchema>) => ({
   date: v.date,
@@ -130,11 +134,12 @@ const toRow = (v: z.infer<typeof workingDaySchema>) => ({
 export async function addWorkingDay(
   input: WorkingDayInput,
 ): Promise<ActionResult<{ id: string }>> {
+  const t = await getT();
   const parsed = workingDaySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Please check the form." };
+  if (!parsed.success) return { ok: false, message: t("common.checkForm") };
 
   const shop = await requireMyApprovedShop();
-  const problem = workingDayProblem(parsed.data.date, shop.weekly_off);
+  const problem = workingDayProblem(parsed.data.date, shop.weekly_off, t);
   if (problem) return { ok: false, message: problem };
 
   const supabase = await createClient();
@@ -144,9 +149,9 @@ export async function addWorkingDay(
     .select("id")
     .single();
 
-  if (error?.code === "23505") return { ok: false, message: TAKEN };
+  if (error?.code === "23505") return { ok: false, message: t(TAKEN) };
   if (error || !data) {
-    return { ok: false, message: "Could not save. Please try again." };
+    return { ok: false, message: t("common.couldNotSave") };
   }
   return { ok: true, data: { id: data.id } };
 }
@@ -155,14 +160,15 @@ export async function updateWorkingDay(
   id: string,
   input: WorkingDayInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   if (!z.uuid().safeParse(id).success) {
-    return { ok: false, message: "Invalid working day." };
+    return { ok: false, message: t("owner.act.invalidWorkingDay") };
   }
   const parsed = workingDaySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Please check the form." };
+  if (!parsed.success) return { ok: false, message: t("common.checkForm") };
 
   const shop = await requireMyApprovedShop();
-  const problem = workingDayProblem(parsed.data.date, shop.weekly_off);
+  const problem = workingDayProblem(parsed.data.date, shop.weekly_off, t);
   if (problem) return { ok: false, message: problem };
 
   const supabase = await createClient();
@@ -174,10 +180,10 @@ export async function updateWorkingDay(
     .eq("kind", "working")
     .select("id");
 
-  if (error?.code === "23505") return { ok: false, message: TAKEN };
-  if (error) return { ok: false, message: "Could not save. Please try again." };
+  if (error?.code === "23505") return { ok: false, message: t(TAKEN) };
+  if (error) return { ok: false, message: t("common.couldNotSave") };
   if (!data || data.length === 0) {
-    return { ok: false, message: "This working day was not found." };
+    return { ok: false, message: t("owner.act.workingDayNotFound") };
   }
   return { ok: true };
 }

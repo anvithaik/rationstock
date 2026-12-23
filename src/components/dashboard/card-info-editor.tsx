@@ -6,6 +6,7 @@ import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
 import { resetCardInfo, saveCardInfo } from "@/actions/card-info";
+import { useT } from "@/components/i18n/language-provider";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,7 +22,12 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { CARD_TYPE_INFO, CARD_TYPES, type CardType } from "@/lib/constants";
+import {
+  cardColour,
+  CARD_TYPE_INFO,
+  CARD_TYPES,
+  type CardType,
+} from "@/lib/constants";
 import type { CardInfoEntry, CardInfoItem } from "@/lib/data/card-info";
 import { OFFLINE_SAVE_MESSAGE, isOffline } from "@/lib/offline/network";
 import { cn } from "@/lib/utils";
@@ -64,6 +70,7 @@ export function CardInfoEditor({
   shopEntries: CardInfoEntry[];
   defaultEntries: CardInfoEntry[];
 }) {
+  const t = useT();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const [resetFor, setResetFor] = useState<CardType | null>(null);
@@ -99,7 +106,7 @@ export function CardInfoEditor({
 
   function save(cardType: CardType) {
     if (isOffline()) {
-      toast.error(OFFLINE_SAVE_MESSAGE);
+      toast.error(t(OFFLINE_SAVE_MESSAGE));
       return;
     }
     startTransition(async () => {
@@ -108,7 +115,7 @@ export function CardInfoEditor({
         toast.error(result.message);
         return;
       }
-      toast.success(`${cardType} card info saved.`);
+      toast.success(t("owner.cardInfo.saved", { card: cardType }));
       router.refresh();
     });
   }
@@ -125,7 +132,7 @@ export function CardInfoEditor({
         [cardType]: rowsFrom(items, defaultEntries, cardType),
       }));
       setResetFor(null);
-      toast.success(`${cardType} now shows the default list.`);
+      toast.success(t("owner.cardInfo.resetDone", { card: cardType }));
       router.refresh();
     });
   }
@@ -133,7 +140,7 @@ export function CardInfoEditor({
   if (items.length === 0) {
     return (
       <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
-        No items yet.
+        {t("owner.cardInfo.noItems")}
       </p>
     );
   }
@@ -165,22 +172,23 @@ export function CardInfoEditor({
           >
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm text-muted-foreground">
-                {CARD_TYPE_INFO[cardType].name} (
-                {CARD_TYPE_INFO[cardType].colourEn})
+                {CARD_TYPE_INFO[cardType].name} ({cardColour(cardType, t.lang)})
               </p>
               {own ? (
                 <Badge className="bg-stock-available/15 text-foreground">
-                  Your shop&apos;s list
+                  {t("owner.cardInfo.yourList")}
                 </Badge>
               ) : (
-                <Badge variant="outline">Default list</Badge>
+                <Badge variant="outline">
+                  {t("owner.cardInfo.defaultList")}
+                </Badge>
               )}
             </div>
             <p className="text-sm text-muted-foreground">
               {own
-                ? "Customers with this card see this list."
-                : "You haven't saved this card yet, so customers see the default list (filled in below). Change it and save to use your own."}{" "}
-              Leave both boxes empty if this card gets nothing of an item.
+                ? t("owner.cardInfo.ownBody")
+                : t("owner.cardInfo.defaultBody")}{" "}
+              {t("owner.cardInfo.emptyHint")}
             </p>
 
             <ul className="divide-y rounded-xl border bg-card">
@@ -188,38 +196,42 @@ export function CardInfoEditor({
                 className="hidden gap-3 px-3 py-2 text-xs font-medium text-muted-foreground sm:grid sm:grid-cols-[1fr_12rem_10rem]"
                 aria-hidden
               >
-                <span>Item</span>
-                <span>This month</span>
-                <span>Rate</span>
+                <span>{t("owner.cardInfo.item")}</span>
+                <span>{t("owner.cardInfo.thisMonth")}</span>
+                <span>{t("owner.cardInfo.rate")}</span>
               </li>
               {items.map((item, index) => {
                 const row = rows[cardType][index];
                 if (!row) return null;
-                const label = `${item.nameEn} (${cardType})`;
+                const [first, second] =
+                  t.lang === "ml"
+                    ? [item.nameMl, item.nameEn]
+                    : [item.nameEn, item.nameMl];
+                const ariaVars = { item: first, card: cardType };
                 return (
                   <li
                     key={item.id}
                     className="grid grid-cols-2 gap-2 p-3 sm:grid-cols-[1fr_12rem_10rem] sm:items-center sm:gap-3"
                   >
                     <span className="col-span-2 font-medium sm:col-span-1">
-                      {item.nameEn}
+                      {first}
                       <span className="block text-xs font-normal text-muted-foreground">
-                        {item.nameMl}
+                        {second}
                       </span>
                     </span>
                     <Input
-                      placeholder="e.g. 30 kg"
+                      placeholder={t("owner.cardInfo.qtyPlaceholder")}
                       maxLength={CARD_INFO_QUANTITY_MAX}
-                      aria-label={`${label} quantity this month`}
+                      aria-label={t("owner.cardInfo.qtyAria", ariaVars)}
                       value={row.quantityText}
                       onChange={(e) =>
                         update(cardType, index, "quantityText", e.target.value)
                       }
                     />
                     <Input
-                      placeholder="e.g. Free / ₹4"
+                      placeholder={t("owner.cardInfo.ratePlaceholder")}
                       maxLength={CARD_INFO_PRICE_MAX}
-                      aria-label={`${label} rate`}
+                      aria-label={t("owner.cardInfo.rateAria", ariaVars)}
                       value={row.priceText}
                       onChange={(e) =>
                         update(cardType, index, "priceText", e.target.value)
@@ -235,7 +247,7 @@ export function CardInfoEditor({
                 {pending && (
                   <Loader2Icon className="animate-spin" aria-hidden />
                 )}
-                Save {cardType}
+                {t("owner.cardInfo.save", { card: cardType })}
               </Button>
               {own && (
                 <AlertDialog
@@ -248,21 +260,22 @@ export function CardInfoEditor({
                     render={<Button variant="outline" disabled={pending} />}
                   >
                     <RotateCcwIcon aria-hidden />
-                    Use default list
+                    {t("owner.cardInfo.useDefault")}
                   </AlertDialogTrigger>
                   <AlertDialogContent>
                     <AlertDialogHeader>
                       <AlertDialogTitle>
-                        Use the default list for {cardType}?
+                        {t("owner.cardInfo.useDefaultTitle", {
+                          card: cardType,
+                        })}
                       </AlertDialogTitle>
                       <AlertDialogDescription>
-                        Your shop&apos;s {cardType} list will be removed and
-                        customers will see the default list again.
+                        {t("owner.cardInfo.useDefaultBody", { card: cardType })}
                       </AlertDialogDescription>
                     </AlertDialogHeader>
                     <AlertDialogFooter>
                       <AlertDialogCancel disabled={pending}>
-                        Cancel
+                        {t("common.cancel")}
                       </AlertDialogCancel>
                       <AlertDialogAction
                         onClick={() => reset(cardType)}
@@ -271,7 +284,7 @@ export function CardInfoEditor({
                         {pending && (
                           <Loader2Icon className="animate-spin" aria-hidden />
                         )}
-                        Use default
+                        {t("owner.cardInfo.useDefaultConfirm")}
                       </AlertDialogAction>
                     </AlertDialogFooter>
                   </AlertDialogContent>

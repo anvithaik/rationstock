@@ -17,12 +17,17 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { requireUser } from "@/lib/auth/session";
 import { getMyAppeals } from "@/lib/data/appeals";
 import { getMyShop, type ShopRow } from "@/lib/data/shops";
+import type { T } from "@/lib/i18n/translate";
+import { getT } from "@/lib/i18n/server";
 import { cn } from "@/lib/utils";
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-6 px-4 py-8">
-      <h1 className="text-2xl font-bold">Registration status</h1>
+      <h1 className="text-2xl font-bold">
+        {t("owner.shopStatus.statusTitle")}
+      </h1>
       <Suspense fallback={<StatusSkeleton />}>
         <ShopStatus />
       </Suspense>
@@ -34,6 +39,7 @@ async function ShopStatus() {
   const user = await requireUser();
   const shop = await getMyShop(user.id);
   if (!shop) redirect("/register-shop");
+  const t = await getT();
 
   // Requests are only for a suspended shop (decision); load them only then.
   const appeals =
@@ -42,7 +48,7 @@ async function ShopStatus() {
 
   return (
     <>
-      <StatusBanner shop={shop} />
+      <StatusBanner shop={shop} t={t} />
 
       {shop.status === "suspended" && (
         <>
@@ -71,15 +77,16 @@ async function ShopStatus() {
   );
 }
 
-function StatusBanner({ shop }: { shop: ShopRow }) {
+function StatusBanner({ shop, t }: { shop: ShopRow; t: T }) {
+  const noReason = t("owner.shopStatus.noReason");
   switch (shop.status) {
     case "pending":
       return (
         <Banner
           tone="amber"
           icon={<ClockIcon className="size-6" aria-hidden />}
-          title="Waiting for approval"
-          text="The Super Admin will check your details. You'll get your shop dashboard once it is approved. Details can't be changed while the review is pending."
+          title={t("owner.shopStatus.pendingTitle")}
+          text={t("owner.shopStatus.pendingText")}
         />
       );
     case "rejected":
@@ -87,11 +94,13 @@ function StatusBanner({ shop }: { shop: ShopRow }) {
         <Banner
           tone="red"
           icon={<XCircleIcon className="size-6" aria-hidden />}
-          title="Registration rejected"
-          text={`Reason: ${shop.rejection_reason ?? "No reason was given."}`}
+          title={t("owner.shopStatus.rejectedTitle")}
+          text={t("owner.shopStatus.reason", {
+            reason: shop.rejection_reason ?? noReason,
+          })}
           action={
             <Link href="/register-shop" className={buttonVariants()}>
-              Edit and resubmit
+              {t("owner.shopStatus.editResubmit")}
             </Link>
           }
         />
@@ -101,11 +110,11 @@ function StatusBanner({ shop }: { shop: ShopRow }) {
         <Banner
           tone="green"
           icon={<CheckCircle2Icon className="size-6" aria-hidden />}
-          title="Your shop is approved!"
-          text="You can now update stock for your customers."
+          title={t("owner.shopStatus.approvedTitle")}
+          text={t("owner.shopStatus.approvedText")}
           action={
             <Link href="/dashboard" className={buttonVariants()}>
-              Go to dashboard
+              {t("owner.shopStatus.goDashboard")}
             </Link>
           }
         />
@@ -115,8 +124,10 @@ function StatusBanner({ shop }: { shop: ShopRow }) {
         <Banner
           tone="red"
           icon={<BanIcon className="size-6" aria-hidden />}
-          title="Your shop is suspended"
-          text={`Reason: ${shop.suspension_reason ?? "No reason was given."} Customers can't see your shop right now. Contact the Super Admin or send a request below.`}
+          title={t("owner.shopStatus.suspendedTitle")}
+          text={t("owner.shopStatus.suspendedText", {
+            reason: shop.suspension_reason ?? noReason,
+          })}
         />
       );
   }

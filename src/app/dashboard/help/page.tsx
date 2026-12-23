@@ -7,12 +7,14 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { getShopComplaints } from "@/lib/data/help";
 import { requireMyApprovedShop } from "@/lib/data/shops";
 import { formatDateTimeIST } from "@/lib/utils/time";
+import { getT } from "@/lib/i18n/server";
 
-export default function Page() {
+export default async function Page() {
+  const t = await getT();
   return (
     <PageFrame
-      title="Complaints & help"
-      description="Like your shop board: whom customers can call, and the complaint book."
+      title={t("owner.nav.help")}
+      description={t("owner.pages.helpDesc")}
     >
       <Suspense
         fallback={<Skeleton className="h-96 w-full max-w-xl rounded-xl" />}
@@ -26,6 +28,7 @@ export default function Page() {
 async function Help() {
   const shop = await requireMyApprovedShop();
   const complaints = await getShopComplaints(shop.id);
+  const t = await getT();
   return (
     <div className="flex flex-col gap-8">
       <HelpContactsForm
@@ -40,16 +43,14 @@ async function Help() {
       <section className="flex max-w-xl flex-col gap-3">
         <h2 className="flex items-center gap-2 text-lg font-semibold">
           <NotebookTextIcon className="size-5 text-primary" aria-hidden />
-          Complaints from customers
+          {t("owner.pages.complaintsTitle")}
         </h2>
         <p className="text-sm text-muted-foreground">
-          Written by customers in the app. You don&apos;t see their names, and
-          complaints can&apos;t be deleted. The RationStock admin can read them
-          too.
+          {t("owner.pages.complaintsBody")}
         </p>
         {complaints.length === 0 ? (
           <p className="rounded-xl border border-dashed p-6 text-center text-muted-foreground">
-            No complaints.
+            {t("owner.pages.noComplaints")}
           </p>
         ) : (
           <ul className="divide-y rounded-xl border bg-card">

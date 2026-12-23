@@ -10,6 +10,7 @@ import {
   type ArrivalGroup,
   type StockSaveResult,
 } from "@/lib/data/stock-write";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import { boardSaveSchema, type BoardSaveInput } from "@/lib/validations/board";
 
@@ -24,11 +25,14 @@ import { boardSaveSchema, type BoardSaveInput } from "@/lib/validations/board";
 export async function saveBoardScan(
   input: BoardSaveInput,
 ): Promise<StockSaveResult> {
+  const t = await getT();
   const parsed = boardSaveSchema.safeParse(input);
   if (!parsed.success) {
     return {
       ok: false,
-      message: parsed.error.issues[0]?.message ?? "Please check the values.",
+      message: t.maybe(
+        parsed.error.issues[0]?.message ?? "owner.act.checkValues",
+      ),
     };
   }
   const shop = await requireMyApprovedShop();
@@ -56,8 +60,8 @@ export async function saveBoardScan(
           ok: false,
           message:
             stock.length > 0
-              ? "Stock saved, but the card info couldn't be saved. Please try the Card info page."
-              : "Couldn't save the card info. Please try again.",
+              ? t("owner.act.boardCardAfterStock")
+              : t("owner.act.boardCardFailed"),
         };
       }
     }

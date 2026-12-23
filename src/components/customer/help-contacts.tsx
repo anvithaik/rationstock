@@ -1,6 +1,9 @@
+"use client";
+
 import { BookOpenCheckIcon, PhoneIcon } from "lucide-react";
 
 import { ComplaintDialog } from "@/components/customer/complaint-dialog";
+import { useT } from "@/components/i18n/language-provider";
 import { buttonVariants } from "@/components/ui/button";
 import {
   helpLines,
@@ -16,14 +19,13 @@ import {
  */
 export function HelpContacts({
   shop,
-  language,
 }: {
   shop: HelpContactsRow & { shop_name: string };
-  language: "en" | "ml";
 }) {
+  const t = useT();
   const lines = helpLines(shop);
   return (
-    <section className="flex flex-col gap-3" aria-label="Complaints and help">
+    <section className="flex flex-col gap-3" aria-label={t("help.region")}>
       <ul className="divide-y rounded-xl border bg-card">
         {lines.map((line) => (
           <li
@@ -32,7 +34,7 @@ export function HelpContacts({
           >
             <span className="min-w-0">
               <span className="block font-medium">
-                {language === "ml" ? line.labelMl : line.labelEn}
+                {t.lang === "ml" ? line.labelMl : line.labelEn}
               </span>
               <span className="text-sm text-muted-foreground tabular-nums">
                 {line.phone}
@@ -41,10 +43,13 @@ export function HelpContacts({
             <a
               href={telHref(line.phone)}
               className={buttonVariants({ variant: "outline" })}
-              aria-label={`Call ${line.labelEn}, ${line.phone}`}
+              aria-label={t("help.callAria", {
+                label: t.lang === "ml" ? line.labelMl : line.labelEn,
+                phone: line.phone,
+              })}
             >
               <PhoneIcon aria-hidden />
-              Call
+              {t("common.call")}
             </a>
           </li>
         ))}
@@ -54,9 +59,7 @@ export function HelpContacts({
               className="size-4 shrink-0 text-stock-available"
               aria-hidden
             />
-            {language === "ml"
-              ? "പരാതി പുസ്തകം കടയിൽ ലഭ്യമാണ്"
-              : "Complaint book is available at the shop"}
+            {t("help.bookAvailable")}
           </li>
         )}
       </ul>

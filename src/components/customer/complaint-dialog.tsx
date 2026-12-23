@@ -7,6 +7,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 
 import { sendComplaint } from "@/actions/customer";
+import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -37,6 +38,7 @@ import {
  * the customer's name. It can't be edited or deleted after sending.
  */
 export function ComplaintDialog({ shopName }: { shopName: string }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const form = useForm<ComplaintInput>({
     resolver: zodResolver(complaintSchema),
@@ -50,7 +52,7 @@ export function ComplaintDialog({ shopName }: { shopName: string }) {
       form.setError("message", { message: result.message });
       return;
     }
-    toast.success("Complaint sent. Thank you.");
+    toast.success(t("complaint.sent"));
     setOpen(false);
   }
 
@@ -67,7 +69,7 @@ export function ComplaintDialog({ shopName }: { shopName: string }) {
         render={<Button variant="outline" className="self-start" />}
       >
         <NotebookPenIcon aria-hidden />
-        Write a complaint
+        {t("complaint.trigger")}
       </DialogTrigger>
       <DialogContent>
         <form
@@ -76,40 +78,37 @@ export function ComplaintDialog({ shopName }: { shopName: string }) {
           className="flex flex-col gap-4"
         >
           <DialogHeader>
-            <DialogTitle>Complaint about {shopName}</DialogTitle>
-            <DialogDescription>
-              The shop owner and the RationStock admin can read it. The owner
-              does not see your name. It can&apos;t be changed after sending.
-            </DialogDescription>
+            <DialogTitle>
+              {t("complaint.title", { shop: shopName })}
+            </DialogTitle>
+            <DialogDescription>{t("complaint.body")}</DialogDescription>
           </DialogHeader>
           <Field data-invalid={!!errors.message}>
             <FieldLabel htmlFor="complaint-message">
-              Your complaint (പരാതി)
+              {t("complaint.label")}
             </FieldLabel>
             <Textarea
               id="complaint-message"
               rows={4}
               maxLength={COMPLAINT_MAX}
-              placeholder="e.g. Kerosene was not given today though it showed available."
+              placeholder={t("complaint.placeholder")}
               aria-invalid={!!errors.message}
               {...form.register("message")}
             />
-            <FieldDescription>
-              For urgent problems, call toll free 1967.
-            </FieldDescription>
+            <FieldDescription>{t("complaint.urgent")}</FieldDescription>
             <FieldError errors={[errors.message]} />
           </Field>
           <DialogFooter>
             <DialogClose
               render={<Button variant="outline" disabled={isSubmitting} />}
             >
-              Cancel
+              {t("common.cancel")}
             </DialogClose>
             <Button type="submit" disabled={isSubmitting}>
               {isSubmitting && (
                 <Loader2Icon className="animate-spin" aria-hidden />
               )}
-              Send
+              {t("common.send")}
             </Button>
           </DialogFooter>
         </form>

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
 
+import { useT } from "@/components/i18n/language-provider";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +41,7 @@ export function ConfirmActionButton({
   action: () => Promise<ActionResult>;
   triggerVariant?: "default" | "outline" | "ghost" | "destructive";
 }) {
+  const t = useT();
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -68,7 +70,9 @@ export function ConfirmActionButton({
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel disabled={pending}>Cancel</AlertDialogCancel>
+          <AlertDialogCancel disabled={pending}>
+            {t("common.cancel")}
+          </AlertDialogCancel>
           <AlertDialogAction onClick={confirm} disabled={pending}>
             {pending && <Loader2Icon className="animate-spin" aria-hidden />}
             {confirmLabel}

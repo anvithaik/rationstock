@@ -1,6 +1,7 @@
 import { formatInTimeZone } from "date-fns-tz";
 
 import { APP_TIME_ZONE } from "@/lib/constants";
+import { createT, type T } from "@/lib/i18n/translate";
 import { formatTime12h } from "@/lib/utils/time";
 
 /**
@@ -158,31 +159,34 @@ export function getOpenStatus(
   };
 }
 
-const WEEKDAY_NAMES = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
+/** English by default, so older callers and tests keep working. */
+const EN = createT("en");
 
-function describeNext(next: NextOpening | null): string {
+function dayName(day: number, t: T): string {
+  return t.maybe(`days.${day}`);
+}
+
+function describeNext(next: NextOpening | null, t: T): string {
   if (!next) return "";
   const day =
     next.daysFromToday === 0
-      ? "today"
+      ? t("openStatus.today")
       : next.daysFromToday === 1
-        ? "tomorrow"
-        : (WEEKDAY_NAMES[addDays(next.date, 0).dow] ?? next.date);
-  return ` · opens ${day} ${formatTime12h(next.time)}`;
+        ? t("openStatus.tomorrow")
+        : dayName(addDays(next.date, 0).dow, t);
+  return ` · ${t("openStatus.opens", { day, time: formatTime12h(next.time) })}`;
 }
 
 export type OpenStatusTone = "green" | "amber" | "red";
 
-/** Text + colour for the big badge, e.g. "Open now · closes 7:00 PM". */
-export function describeOpenStatus(status: OpenStatus): {
+/**
+ * Text + colour for the big badge, e.g. "Open now · closes 7:00 PM".
+ * Phase 11: pass `t` for Malayalam ("ഇപ്പോൾ തുറന്നിട്ടുണ്ട് · …").
+ */
+export function describeOpenStatus(
+  status: OpenStatus,
+  t: T = EN,
+): {
   tone: OpenStatusTone;
   text: string;
 } {
@@ -190,40 +194,47 @@ export function describeOpenStatus(status: OpenStatus): {
     case "open":
       return {
         tone: "green",
-        text: `Open now${status.specialDay ? " (special working day)" : ""} · closes ${formatTime12h(status.closesAt)}`,
+        text: `${t("openStatus.openNow")}${status.specialDay ? t("openStatus.special") : ""} · ${t("openStatus.closes", { time: formatTime12h(status.closesAt) })}`,
       };
     case "lunch":
       return {
         tone: "amber",
-        text: `Lunch break · reopens ${formatTime12h(status.reopensAt)}`,
+        text: t("openStatus.lunch", {
+          time: formatTime12h(status.reopensAt),
+        }),
       };
     case "closed":
       return {
         tone: "red",
-        text: `Closed${status.why === "weekly-off" ? " today (weekly off)" : ""}${describeNext(status.nextOpening)}`,
+        text: `${status.why === "weekly-off" ? t("openStatus.closedWeeklyOff") : t("openStatus.closed")}${describeNext(status.nextOpening, t)}`,
       };
     case "holiday":
       return {
         tone: "red",
-        text: `Holiday today${status.reason ? `: ${status.reason}` : ""}${describeNext(status.nextOpening)}`,
+        text: `${t("openStatus.holidayToday")}${status.reason ? `: ${status.reason}` : ""}${describeNext(status.nextOpening, t)}`,
       };
   }
 }
 
 /** "8:00 AM – 7:00 PM · Lunch 1:00 PM – 2:00 PM · Weekly off: Sunday" */
-export function timingsText(shop: ShopTimings): string {
+export function timingsText(shop: ShopTimings, t: T = EN): string {
   const parts = [
     `${formatTime12h(shop.opening_time)} – ${formatTime12h(shop.closing_time)}`,
   ];
   if (shop.lunch_break_start && shop.lunch_break_end) {
     parts.push(
-      `Lunch ${formatTime12h(shop.lunch_break_start)} – ${formatTime12h(shop.lunch_break_end)}`,
+      t("openStatus.lunchTimes", {
+        from: formatTime12h(shop.lunch_break_start),
+        to: formatTime12h(shop.lunch_break_end),
+      }),
     );
   }
   const offDays = [...shop.weekly_off]
     .sort((a, b) => a - b)
-    .map((day) => WEEKDAY_NAMES[day])
-    .filter(Boolean);
-  if (offDays.length > 0) parts.push(`Weekly off: ${offDays.join(", ")}`);
+    .filter((day) => day >= 0 && day <= 6)
+    .map((day) => dayName(day, t));
+  if (offDays.length > 0) {
+    parts.push(t("openStatus.weeklyOff", { days: offDays.join(", ") }));
+  }
   return parts.join(" · ");
 }

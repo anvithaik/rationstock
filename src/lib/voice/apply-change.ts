@@ -1,4 +1,5 @@
 import type { ItemUnit } from "@/lib/constants";
+import { createT, type T } from "@/lib/i18n/translate";
 import type { StockStatus } from "@/lib/validations/stock";
 import type { QuantityMode } from "@/lib/voice/parse-rules";
 
@@ -37,11 +38,15 @@ export type ChangeResult =
   | { ok: false; error: string };
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
+const EN = createT("en");
 
+/** `t`: the language of the error message (Phase 11; English by default). */
 export function applyChange(
   said: SaidChange,
   current: CurrentStock,
+  t: T = EN,
 ): ChangeResult {
+  const unitName = (unit: string) => t.maybe(`units.${unit}`);
   // SET: the said number IS the stock (a status-only update keeps the old number).
   if (said.mode === "set" || said.quantity === null) {
     return {
@@ -59,7 +64,10 @@ export function applyChange(
   if (before !== null && current?.unit && current.unit !== said.unit) {
     return {
       ok: false,
-      error: `The stock now is in ${current.unit}, but ${said.unit} was said. Please type the new total.`,
+      error: t("owner.voice.unitMismatch", {
+        unit: unitName(current.unit),
+        said: unitName(said.unit),
+      }),
     };
   }
 
@@ -71,15 +79,18 @@ export function applyChange(
     if (before === null) {
       return {
         ok: false,
-        error:
-          "The stock now is not set, so nothing can be taken away. Please type the new total.",
+        error: t("owner.voice.notSetSubtract"),
       };
     }
     after = round2(before - amount);
     if (after < 0) {
       return {
         ok: false,
-        error: `Only ${before} ${said.unit} in stock, can't remove ${amount}. Please check.`,
+        error: t("owner.voice.belowZero", {
+          before,
+          unit: unitName(said.unit),
+          amount,
+        }),
       };
     }
   }

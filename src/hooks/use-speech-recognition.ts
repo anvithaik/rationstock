@@ -8,6 +8,9 @@ import {
   useSyncExternalStore,
 } from "react";
 
+import { useT } from "@/components/i18n/language-provider";
+import type { TKey } from "@/lib/i18n/translate";
+
 /**
  * Speech -> text in the BROWSER (Web Speech API, spec 8.1). Free, no server.
  * Chrome/Edge on Android and desktop have it (webkitSpeechRecognition);
@@ -44,14 +47,13 @@ function recognitionConstructor(): RecognitionConstructor | null {
 
 const noSubscribe = () => () => {};
 
-const ERRORS: Record<string, string> = {
-  "not-allowed":
-    "Microphone permission was denied. Allow it in the browser, or type instead.",
-  "service-not-allowed":
-    "Speech recognition is blocked in this browser. Please type instead.",
-  "no-speech": "Didn't hear anything. Tap the mic and speak again.",
-  "audio-capture": "No microphone found. Please type instead.",
-  network: "Speech recognition needs the internet. Please type instead.",
+/** Browser error code → i18n key (translated when shown). */
+const ERRORS: Record<string, TKey> = {
+  "not-allowed": "owner.voice.micDenied",
+  "service-not-allowed": "owner.voice.speechBlocked",
+  "no-speech": "owner.voice.noSpeech",
+  "audio-capture": "owner.voice.noMic",
+  network: "owner.voice.needsNet",
 };
 
 export function useSpeechRecognition({
@@ -73,7 +75,8 @@ export function useSpeechRecognition({
   );
   const [listening, setListening] = useState(false);
   const [interim, setInterim] = useState("");
-  const [error, setError] = useState<string | null>(null);
+  const t = useT();
+  const [errorKey, setError] = useState<TKey | null>(null);
   const recognition = useRef<Recognition | null>(null);
   const onTextRef = useRef(onText);
 
@@ -104,10 +107,7 @@ export function useSpeechRecognition({
     };
     rec.onerror = (event) => {
       if (event.error !== "aborted") {
-        setError(
-          ERRORS[event.error] ??
-            "Speech recognition stopped. Please try again.",
-        );
+        setError(ERRORS[event.error] ?? "owner.voice.stopped");
       }
     };
     rec.onend = () => {
@@ -122,5 +122,6 @@ export function useSpeechRecognition({
 
   const stop = useCallback(() => recognition.current?.stop(), []);
 
+  const error = errorKey ? t(errorKey) : null;
   return { supported, listening, interim, error, start, stop };
 }

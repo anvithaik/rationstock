@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { AdminMobileNav, AdminSidebarNav } from "@/components/admin/admin-nav";
 import { OpenAppealsBadge } from "@/components/admin/open-appeals-badge";
 import { OpenReportsBadge } from "@/components/admin/open-reports-badge";
+import { LanguageProvider } from "@/components/i18n/language-provider";
 import { AppHeader } from "@/components/shared/app-header";
 import {
   DesktopOfflineBand,
@@ -15,6 +16,8 @@ import {
  * menu in a red drawer.
  * proxy.ts lets only a super_admin reach /admin; every page re-checks with
  * requireRole(["super_admin"]) before loading data.
+ * Always English (Phase 11 decision): the provider ignores the
+ * language cookie here.
  */
 export default function Layout({ children }: LayoutProps<"/admin">) {
   // The counts stream in; the menu shows at once without them.
@@ -31,7 +34,7 @@ export default function Layout({ children }: LayoutProps<"/admin">) {
     ),
   };
   return (
-    <>
+    <LanguageProvider lang="en" fixed>
       <AppHeader
         section="Super Admin"
         menu={<AdminMobileNav badges={badges} />}
@@ -46,6 +49,6 @@ export default function Layout({ children }: LayoutProps<"/admin">) {
           <div className="w-full flex-1">{children}</div>
         </div>
       </div>
-    </>
+    </LanguageProvider>
   );
 }

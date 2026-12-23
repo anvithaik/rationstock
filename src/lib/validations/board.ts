@@ -27,6 +27,6 @@ export const boardSaveSchema = z
     logId: z.uuid().nullable(),
   })
   .refine((v) => v.stock.length + v.cardInfo.length > 0, {
-    error: "Tick at least one change to save.",
+    error: "owner.valid.tickOne",
   });
 export type BoardSaveInput = z.input<typeof boardSaveSchema>;

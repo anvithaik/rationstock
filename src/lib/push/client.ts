@@ -74,26 +74,23 @@ async function post(url: string, body: unknown) {
     const data = (await res.json().catch(() => null)) as {
       message?: string;
     } | null;
-    throw new Error(data?.message ?? "Something went wrong. Please try again.");
+    throw new Error(data?.message ?? "common.tryAgain");
   }
 }
 
 /**
  * Ask permission → subscribe this browser → tell our server.
- * Throws an Error with a user-friendly message on failure.
+ * Throws an Error on failure; its message is an i18n key (e.g.
+ * "push.blocked") that usePushSubscription translates.
  */
 export async function enablePush(): Promise<void> {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") {
-    throw new Error(
-      "Notifications are blocked. Allow them in your browser settings.",
-    );
+    throw new Error("push.blocked");
   }
   const reg = await getRegistration();
   if (!reg) {
-    throw new Error(
-      "Notifications need the installed app. Please reload and try again.",
-    );
+    throw new Error("push.needsApp");
   }
   const subscription =
     (await reg.pushManager.getSubscription()) ??

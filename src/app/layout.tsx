@@ -1,7 +1,9 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans, Noto_Sans_Malayalam } from "next/font/google";
 import { SerwistProvider } from "@serwist/next/react";
+import { Suspense } from "react";
 
+import { LanguageBoundary } from "@/components/i18n/language-boundary";
 import { BackCacheGuard } from "@/components/shared/back-cache-guard";
 import { Toaster } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -69,7 +71,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
           cacheOnNavigation={false}
           reloadOnOnline={false}
         >
-          <TooltipProvider>{children}</TooltipProvider>
+          <TooltipProvider>
+            {/*
+              Phase 11: the language comes from a cookie (request data), so
+              everything below waits for it inside this one boundary. The
+              cookie is read instantly, so the fallback is just a blank
+              page for a moment (decision "വഴി 1", 2026-12-19).
+            */}
+            <Suspense fallback={<div className="flex-1" />}>
+              <LanguageBoundary>{children}</LanguageBoundary>
+            </Suspense>
+          </TooltipProvider>
           <Toaster richColors position="top-center" />
           <BackCacheGuard />
         </SerwistProvider>

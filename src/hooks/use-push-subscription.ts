@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 
+import { useT } from "@/components/i18n/language-provider";
 import {
   detectPushSupport,
   disablePush,
@@ -44,6 +45,7 @@ export type PushState =
   | "on";
 
 export function usePushSubscription() {
+  const t = useT();
   const [state, setState] = useState<PushState>("loading");
   const [busy, setBusy] = useState(false);
 
@@ -81,15 +83,16 @@ export function usePushSubscription() {
         await action();
         return null;
       } catch (error) {
-        return error instanceof Error
-          ? error.message
-          : "Something went wrong. Please try again.";
+        // Messages from lib/push/client are i18n keys.
+        return t.maybe(
+          error instanceof Error ? error.message : "common.tryAgain",
+        );
       } finally {
         await refresh();
         setBusy(false);
       }
     },
-    [refresh],
+    [refresh, t],
   );
 
   return {

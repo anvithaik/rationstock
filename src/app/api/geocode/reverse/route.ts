@@ -2,6 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { getCurrentUser } from "@/lib/auth/session";
+import { getT } from "@/lib/i18n/server";
 import { reverseGeocode } from "@/lib/geo/reverse-geocode";
 
 const querySchema = z.object({
@@ -16,9 +17,13 @@ const querySchema = z.object({
  * to OUR server; our server talks to OpenStreetMap (decision).
  */
 export async function GET(request: NextRequest) {
+  const t = await getT();
   const user = await getCurrentUser();
   if (!user) {
-    return NextResponse.json({ message: "Please log in." }, { status: 401 });
+    return NextResponse.json(
+      { message: t("owner.api.pleaseLogin") },
+      { status: 401 },
+    );
   }
 
   const parsed = querySchema.safeParse({
@@ -26,7 +31,10 @@ export async function GET(request: NextRequest) {
     lng: request.nextUrl.searchParams.get("lng"),
   });
   if (!parsed.success) {
-    return NextResponse.json({ message: "Invalid location." }, { status: 400 });
+    return NextResponse.json(
+      { message: t("owner.shopForm.invalidLocation") },
+      { status: 400 },
+    );
   }
 
   // 4 decimals = about 11 m: close taps share one cached answer.
@@ -43,7 +51,7 @@ export async function GET(request: NextRequest) {
       error instanceof Error ? error.message : error,
     );
     return NextResponse.json(
-      { message: "Couldn't find the place name. Please type it." },
+      { message: t("owner.shopForm.geoFailedType") },
       { status: 502 },
     );
   }

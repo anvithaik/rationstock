@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import { parseVoiceWithRules, saveVoiceStock } from "@/actions/voice";
 import { useAskToNotify } from "@/components/dashboard/notify-arrivals";
+import { useT } from "@/components/i18n/language-provider";
 import { NativeSelect } from "@/components/shared/native-select";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,6 +33,7 @@ import {
   type ItemUnit,
 } from "@/lib/constants";
 import type { StockCell, StockItem } from "@/lib/data/stock";
+import type { T, TKey } from "@/lib/i18n/translate";
 import { OFFLINE_SAVE_MESSAGE, isOffline } from "@/lib/offline/network";
 import { cn } from "@/lib/utils";
 import {
@@ -70,15 +72,18 @@ type EditRow = {
 let rowCounter = 0;
 const newKey = () => `row-${++rowCounter}`;
 
-function describe(row: {
-  quantity: number | null;
-  unit: string | null;
-  status: StockStatus;
-}): string {
-  if (row.status === "out_of_stock") return "Out of stock";
-  const amount =
-    row.quantity !== null ? `${row.quantity} ${row.unit ?? ""} · ` : "";
-  return `${amount}${STOCK_STATUS_LABELS[row.status]}`;
+function describe(
+  row: {
+    quantity: number | null;
+    unit: string | null;
+    status: StockStatus;
+  },
+  t: T,
+): string {
+  if (row.status === "out_of_stock") return t("stock.out");
+  const unit = row.unit ? t.maybe(`units.${row.unit}`) : "";
+  const amount = row.quantity !== null ? `${row.quantity} ${unit} · ` : "";
+  return `${amount}${t(STOCK_STATUS_LABELS[row.status])}`;
 }
 
 /**
@@ -100,6 +105,7 @@ export function VoiceAssistant({
   /** Today in India time, "yyyy-MM-dd" (from the server). */
   today: string;
 }) {
+  const t = useT();
   const router = useRouter();
   const askToNotify = useAskToNotify();
   const [language, setLanguage] = useState<VoiceLanguage>("ml-IN");
@@ -145,6 +151,7 @@ export function VoiceAssistant({
           status: u.status,
         },
         old ?? null,
+        t,
       );
       const quantity = result.ok ? result.quantity : null;
       return {
@@ -216,7 +223,7 @@ export function VoiceAssistant({
       setAiLeft(left);
       setShowErrors(false);
       if (parsed.updates.length === 0) {
-        toast.info("Couldn't find any stock in that. Try again or use AI.");
+        toast.info(t("owner.voice.nothingFound"));
       } else if (!shouldOfferAi(parsed)) {
         // Everything understood: read it out and ask. (When AI is offered,
         // wait — the owner may still press "Try AI".)
@@ -241,15 +248,11 @@ export function VoiceAssistant({
       };
       if (typeof body.aiLeft === "number") setAiLeft(body.aiLeft);
       if (!response.ok || !body.updates) {
-        toast.error(
-          body.message ?? "AI is busy, please check the fields manually.",
-        );
+        toast.error(t.maybe(body.message ?? "owner.voice.aiBusy"));
         return;
       }
       if (body.updates.length === 0) {
-        toast.info(
-          "AI couldn't find any stock either. Please fill the rows by hand.",
-        );
+        toast.info(t("owner.voice.aiNothing"));
         return;
       }
       const newRows = toRows(body.updates);
@@ -257,10 +260,10 @@ export function VoiceAssistant({
       setUnparsed([]);
       setOfferAi(false);
       setLogId(body.logId ?? null);
-      toast.success("AI filled the rows. Please check them before saving.");
+      toast.success(t("owner.voice.aiFilled"));
       announce(newRows);
     } catch {
-      toast.error("AI is busy, please check the fields manually.");
+      toast.error(t("owner.voice.aiBusy"));
     } finally {
       setAskingAi(false);
     }
@@ -319,21 +322,20 @@ export function VoiceAssistant({
   /** Problems that block saving, per row key. */
   function rowErrors(list: EditRow[] = rows): Record<string, string> {
     const errors: Record<string, string> = {};
+    const set = (key: string, message: TKey) => (errors[key] = t(message));
     const seen = new Set<string>();
     for (const row of list) {
       const quantity = parseQuantity(row.quantityText);
       const pair = `${row.cardType}:${row.itemId}`;
       if (row.changeError) errors[row.key] = row.changeError;
-      else if (quantity === "invalid")
-        errors[row.key] = "Enter a number (0 or more)";
+      else if (quantity === "invalid") set(row.key, "owner.grid.errNumber");
       else if (quantity !== null && quantity > 99_999_999)
-        errors[row.key] = "That number is too large";
+        set(row.key, "owner.grid.errLarge");
       else if (row.status === "expected" && !row.expectedDate)
-        errors[row.key] = "Choose the expected date";
+        set(row.key, "owner.grid.errDate");
       else if (row.status === "expected" && row.expectedDate < today)
-        errors[row.key] = "This date has passed. Choose today or a later date";
-      else if (seen.has(pair))
-        errors[row.key] = "This card + item is already in the list";
+        set(row.key, "owner.grid.errPast");
+      else if (seen.has(pair)) set(row.key, "owner.voice.duplicate");
       seen.add(pair);
     }
     return errors;
@@ -343,7 +345,7 @@ export function VoiceAssistant({
   function confirmAndSave() {
     if (Object.keys(errors).length > 0) {
       setShowErrors(true);
-      toast.error("Please fix the highlighted rows first.");
+      toast.error(t("owner.voice.fixRows"));
       return;
     }
     const payload: StockRowInput[] = rows.map((row) => {
@@ -358,7 +360,7 @@ export function VoiceAssistant({
       };
     });
     if (isOffline()) {
-      toast.error(OFFLINE_SAVE_MESSAGE);
+      toast.error(t(OFFLINE_SAVE_MESSAGE));
       return;
     }
     const spoken = toSpeakRows(rows);
@@ -371,7 +373,7 @@ export function VoiceAssistant({
       }
       // Spec 8.5 read-back, in the chosen language.
       say((lang) => savedSummary(spoken, lang));
-      toast.success("Stock saved. Customers can see it now.");
+      toast.success(t("owner.grid.saved"));
       discard();
       // Phase 8: new arrivals → "Tell customers?" (no arrivals → nothing).
       askToNotify(result.data.arrivals);
@@ -388,14 +390,14 @@ export function VoiceAssistant({
     if (answer === "yes") {
       confirmAndSave();
     } else if (answer === "no") {
-      toast.info("Not saved. Change the rows, then confirm.");
+      toast.info(t("owner.voice.notSaved"));
       say((lang) =>
         lang === "ml"
           ? "ശരി, സേവ് ചെയ്തില്ല. മാറ്റങ്ങൾ വരുത്തിക്കോളൂ."
           : "Okay, not saved. You can change the rows.",
       );
     } else {
-      toast.error(`Heard "${said}". Say ശരി / yes to save, or വേണ്ട / no.`);
+      toast.error(t("owner.voice.heard", { said }));
     }
   }
   const answer = useSpeechRecognition({
@@ -418,11 +420,13 @@ export function VoiceAssistant({
       <section className="flex flex-col gap-4 rounded-xl border bg-card p-4">
         <div className="flex flex-wrap items-end gap-3">
           <div className="flex flex-col gap-1">
-            <span className="text-sm font-medium">Language</span>
+            <span className="text-sm font-medium">
+              {t("owner.voice.language")}
+            </span>
             <div
               className="flex rounded-lg border p-0.5"
               role="group"
-              aria-label="Speech language"
+              aria-label={t("owner.voice.speechLanguage")}
             >
               {(
                 [
@@ -438,14 +442,14 @@ export function VoiceAssistant({
                   onClick={() => setLanguage(code)}
                   disabled={speech.listening}
                 >
-                  {label}
+                  <span lang={code.slice(0, 2)}>{label}</span>
                 </Button>
               ))}
             </div>
           </div>
           <div className="flex flex-col gap-1">
             <label htmlFor="voice-card" className="text-sm font-medium">
-              Card (if not said)
+              {t("owner.voice.card")}
             </label>
             <NativeSelect
               id="voice-card"
@@ -471,7 +475,9 @@ export function VoiceAssistant({
               onClick={speech.listening ? speech.stop : speech.start}
               aria-pressed={speech.listening}
               aria-label={
-                speech.listening ? "Stop listening" : "Start speaking"
+                speech.listening
+                  ? t("owner.voice.stop")
+                  : t("owner.voice.start")
               }
               className={cn(
                 "relative flex size-20 items-center justify-center rounded-full text-primary-foreground shadow-lg outline-none focus-visible:ring-4 focus-visible:ring-ring/50",
@@ -491,7 +497,9 @@ export function VoiceAssistant({
               )}
             </button>
             <p className="text-sm text-muted-foreground" aria-live="polite">
-              {speech.listening ? "Listening… tap to stop" : "Tap and speak"}
+              {speech.listening
+                ? t("owner.voice.listeningTap")
+                : t("owner.voice.tapSpeak")}
             </p>
             {speech.interim && (
               <p className="text-center text-sm text-muted-foreground italic">
@@ -506,16 +514,15 @@ export function VoiceAssistant({
           </div>
         ) : (
           <p className="rounded-lg bg-muted p-3 text-sm">
-            Voice input isn&apos;t available in this browser. Type your stock
-            update below.
+            {t("owner.voice.noVoice")}
           </p>
         )}
 
         <div className="flex flex-col gap-1">
           <label htmlFor="voice-text" className="text-sm font-medium">
             {speech.supported
-              ? "What you said (you can edit it)"
-              : "Type your stock update"}
+              ? t("owner.voice.whatYouSaid")
+              : t("owner.voice.typeUpdate")}
           </label>
           <Textarea
             id="voice-text"
@@ -524,7 +531,7 @@ export function VoiceAssistant({
             maxLength={VOICE_TEXT_LIMIT}
             value={text}
             onChange={(e) => setText(e.target.value)}
-            placeholder="e.g. AAY അരി 300 കിലോ വന്നു, പഞ്ചസാര 20 കിലോ കൊടുത്തു, മണ്ണെണ്ണ വെള്ളിയാഴ്ച വരും"
+            placeholder={t("owner.voice.placeholder")}
           />
           <span className="self-end text-xs text-muted-foreground">
             {text.length}/{VOICE_TEXT_LIMIT}
@@ -538,10 +545,10 @@ export function VoiceAssistant({
             size="lg"
           >
             {reading && <Loader2Icon className="animate-spin" aria-hidden />}
-            Read stock
+            {t("owner.voice.read")}
           </Button>
           <Button variant="outline" onClick={discard} disabled={busy}>
-            Clear
+            {t("owner.voice.clear")}
           </Button>
         </div>
 
@@ -549,7 +556,8 @@ export function VoiceAssistant({
           <div className="flex flex-col gap-2 rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
             {unparsed.length > 0 && (
               <p>
-                Didn&apos;t understand: <strong>{unparsed.join(" · ")}</strong>
+                {t("owner.voice.notUnderstood")}{" "}
+                <strong>{unparsed.join(" · ")}</strong>
               </p>
             )}
             {offerAi &&
@@ -565,13 +573,10 @@ export function VoiceAssistant({
                   ) : (
                     <SparklesIcon aria-hidden />
                   )}
-                  Try AI ({aiLeft} left today)
+                  {t("owner.voice.tryAi", { n: aiLeft })}
                 </Button>
               ) : (
-                <p>
-                  Today&apos;s AI limit is used up. Please fill the rows by
-                  hand.
-                </p>
+                <p>{t("owner.voice.aiUsedUp")}</p>
               ))}
           </div>
         )}
@@ -584,19 +589,22 @@ export function VoiceAssistant({
           aria-labelledby="confirm-heading"
         >
           <h2 id="confirm-heading" className="text-lg font-semibold">
-            Check before saving
+            {t("owner.voice.check")}
           </h2>
           <ul className="flex flex-col gap-3">
             {rows.map((row) => {
               const old = oldCell(row.itemId, row.cardType);
               const error = showErrors ? errors[row.key] : undefined;
               const quantity = parseQuantity(row.quantityText);
-              const newText = describe({
-                quantity: quantity === "invalid" ? null : quantity,
-                unit: row.unit,
-                status: row.status,
-              });
-              const oldText = old ? describe(old) : "Not set";
+              const newText = describe(
+                {
+                  quantity: quantity === "invalid" ? null : quantity,
+                  unit: row.unit,
+                  status: row.status,
+                },
+                t,
+              );
+              const oldText = old ? describe(old, t) : t("owner.voice.notSet");
               const changed = newText !== oldText;
               const id = `voice-${row.key}`;
               return (
@@ -624,7 +632,7 @@ export function VoiceAssistant({
                     <Button
                       variant="ghost"
                       size="icon"
-                      aria-label="Remove this row"
+                      aria-label={t("owner.voice.removeRow")}
                       onClick={() =>
                         setRows((r) => r.filter((x) => x.key !== row.key))
                       }
@@ -634,15 +642,21 @@ export function VoiceAssistant({
                   </div>
                   {row.math && (
                     <p className="-mt-2 text-sm text-muted-foreground">
-                      {row.math.sign === "+" ? "Arrived" : "Given out"}:{" "}
+                      {row.math.sign === "+"
+                        ? t("owner.voice.arrived")
+                        : t("owner.voice.givenOut")}
+                      :{" "}
                       <span className="font-medium text-foreground tabular-nums">
                         {row.math.from} {row.math.sign} {row.math.amount} ={" "}
-                        {row.quantityText} {row.unit}
+                        {row.quantityText} {t(`units.${row.unit}`)}
                       </span>
                     </p>
                   )}
                   <div className="grid grid-cols-2 gap-3 sm:grid-cols-5">
-                    <Labeled id={`${id}-card`} label="Card">
+                    <Labeled
+                      id={`${id}-card`}
+                      label={t("owner.voice.cardLabel")}
+                    >
                       <NativeSelect
                         id={`${id}-card`}
                         value={row.cardType}
@@ -660,7 +674,7 @@ export function VoiceAssistant({
                         ))}
                       </NativeSelect>
                     </Labeled>
-                    <Labeled id={`${id}-item`} label="Item">
+                    <Labeled id={`${id}-item`} label={t("owner.cardInfo.item")}>
                       <NativeSelect
                         id={`${id}-item`}
                         value={row.itemId}
@@ -670,12 +684,12 @@ export function VoiceAssistant({
                       >
                         {items.map((item) => (
                           <option key={item.id} value={item.id}>
-                            {item.name_en}
+                            {t.lang === "ml" ? item.name_ml : item.name_en}
                           </option>
                         ))}
                       </NativeSelect>
                     </Labeled>
-                    <Labeled id={`${id}-qty`} label="Quantity">
+                    <Labeled id={`${id}-qty`} label={t("owner.grid.quantity")}>
                       <Input
                         id={`${id}-qty`}
                         inputMode="decimal"
@@ -686,7 +700,7 @@ export function VoiceAssistant({
                         }
                       />
                     </Labeled>
-                    <Labeled id={`${id}-unit`} label="Unit">
+                    <Labeled id={`${id}-unit`} label={t("owner.grid.unit")}>
                       <NativeSelect
                         id={`${id}-unit`}
                         value={row.unit}
@@ -697,12 +711,12 @@ export function VoiceAssistant({
                       >
                         {ITEM_UNITS.map((unit) => (
                           <option key={unit} value={unit}>
-                            {unit}
+                            {t(`units.${unit}`)}
                           </option>
                         ))}
                       </NativeSelect>
                     </Labeled>
-                    <Labeled id={`${id}-status`} label="Status">
+                    <Labeled id={`${id}-status`} label={t("owner.grid.status")}>
                       <NativeSelect
                         id={`${id}-status`}
                         value={row.status}
@@ -715,7 +729,7 @@ export function VoiceAssistant({
                       >
                         {STOCK_STATUSES.map((status) => (
                           <option key={status} value={status}>
-                            {STOCK_STATUS_LABELS[status]}
+                            {t(STOCK_STATUS_LABELS[status])}
                           </option>
                         ))}
                       </NativeSelect>
@@ -723,7 +737,10 @@ export function VoiceAssistant({
                   </div>
                   {row.status === "expected" && (
                     <div className="sm:max-w-56">
-                      <Labeled id={`${id}-date`} label="Expected on">
+                      <Labeled
+                        id={`${id}-date`}
+                        label={t("owner.grid.expectedOn")}
+                      >
                         <Input
                           id={`${id}-date`}
                           type="date"
@@ -752,7 +769,7 @@ export function VoiceAssistant({
 
           <Button variant="ghost" className="w-fit" onClick={addRow}>
             <PlusIcon aria-hidden />
-            Add a row
+            {t("owner.voice.addRow")}
           </Button>
 
           <div className="sticky bottom-16 z-10 flex flex-wrap items-center gap-2 rounded-xl border bg-background/95 p-3 shadow-lg backdrop-blur md:bottom-4">
@@ -762,7 +779,7 @@ export function VoiceAssistant({
               ) : (
                 <CheckIcon aria-hidden />
               )}
-              Confirm &amp; Save
+              {t("owner.voice.confirmSave")}
             </Button>
             {answer.supported && (
               <Button
@@ -777,7 +794,9 @@ export function VoiceAssistant({
                 ) : (
                   <MessageSquareIcon aria-hidden />
                 )}
-                {answer.listening ? "Listening…" : "Say yes / no"}
+                {answer.listening
+                  ? t("owner.voice.listening")
+                  : t("owner.voice.sayYesNo")}
               </Button>
             )}
             <Button
@@ -786,7 +805,7 @@ export function VoiceAssistant({
               disabled={busy}
             >
               <Volume2Icon aria-hidden />
-              Read again
+              {t("owner.voice.readAgain")}
             </Button>
             <Button
               variant="outline"
@@ -794,19 +813,18 @@ export function VoiceAssistant({
               disabled={busy}
             >
               <PencilIcon aria-hidden />
-              Edit
+              {t("owner.voice.edit")}
             </Button>
             <Button variant="ghost" onClick={discard} disabled={busy}>
               <XIcon aria-hidden />
-              Discard
+              {t("owner.voice.discard")}
             </Button>
             {answer.listening && (
               <p
                 className="w-full text-sm text-muted-foreground"
                 aria-live="polite"
               >
-                Say <strong>ശരി / yes</strong> to save, or{" "}
-                <strong>വേണ്ട / no</strong>.
+                {t("owner.voice.sayToSave")}
               </p>
             )}
             {answer.error && (

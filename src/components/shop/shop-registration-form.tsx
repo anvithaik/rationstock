@@ -13,6 +13,7 @@ import {
   saveShopPhoto,
   updateShopProfile,
 } from "@/actions/shops";
+import { useT } from "@/components/i18n/language-provider";
 import { LocationPicker } from "@/components/shared/location-picker";
 import { NativeSelect } from "@/components/shared/native-select";
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -38,6 +39,7 @@ import {
   type AutofillValues,
   type FoundAddress,
 } from "@/lib/geo/nominatim";
+import type { T, TKey } from "@/lib/i18n/translate";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
 import { compressImage, type CompressedImage } from "@/lib/utils/image";
@@ -68,6 +70,7 @@ type Props =
 
 export function ShopRegistrationForm(props: Props) {
   const router = useRouter();
+  const t = useT();
   const [formError, setFormError] = useState<string | null>(null);
   const [photo, setPhoto] = useState<CompressedImage | null>(null);
   const [photoPreview, setPhotoPreview] = useState<string | null>(null);
@@ -149,7 +152,9 @@ export function ShopRegistrationForm(props: Props) {
       setPhotoPreview(null);
       event.target.value = "";
       toast.error(
-        error instanceof Error ? error.message : "Could not use this photo.",
+        error instanceof Error
+          ? t.maybe(error.message)
+          : t("owner.shopForm.photoFailed"),
       );
     } finally {
       setPhotoBusy(false);
@@ -183,9 +188,9 @@ export function ShopRegistrationForm(props: Props) {
         return;
       }
       if (photo && !(await uploadPhoto(props.shopId))) {
-        toast.warning("Details saved, but the photo could not be uploaded.");
+        toast.warning(t("owner.shopForm.savedNoPhoto"));
       } else {
-        toast.success("Shop details saved.");
+        toast.success(t("owner.shopForm.saved"));
       }
       setPhoto(null);
       router.refresh();
@@ -195,7 +200,7 @@ export function ShopRegistrationForm(props: Props) {
     if (props.mode === "resubmit") {
       // Upload first: once resubmitted (pending) the shop is read-only.
       if (photo && !(await uploadPhoto(props.shopId))) {
-        toast.error("The photo could not be uploaded. Please try again.");
+        toast.error(t("owner.shopForm.uploadFailed"));
         return;
       }
       const result = await resubmitShop(values);
@@ -203,12 +208,12 @@ export function ShopRegistrationForm(props: Props) {
         setFormError(result.message);
         return;
       }
-      toast.success("Sent for approval again.");
+      toast.success(t("owner.shopForm.resubmitted"));
     } else {
       const result = await registerShop(values);
       if (!result.ok) {
         if (result.field === "ardNumber") {
-          form.setError("ardNumber", { message: result.message });
+          form.setError("ardNumber", { message: t.maybe(result.message) });
           form.setFocus("ardNumber");
         } else {
           setFormError(result.message);
@@ -217,12 +222,10 @@ export function ShopRegistrationForm(props: Props) {
       }
       const photoSaved = await uploadPhoto(result.data.shopId);
       if (photoSaved) {
-        toast.success("Shop registered! Waiting for approval.");
+        toast.success(t("owner.shopForm.registered"));
       } else {
         // The shop IS registered; only the optional photo failed.
-        toast.warning(
-          "Shop registered, but the photo could not be uploaded. The Super Admin can still review your shop.",
-        );
+        toast.warning(t("owner.shopForm.registeredNoPhoto"));
       }
     }
 
@@ -242,10 +245,12 @@ export function ShopRegistrationForm(props: Props) {
       <FieldGroup>
         {/* ---------------------------------------------------- shop */}
         <FieldSet>
-          <FieldLegend>Shop details</FieldLegend>
+          <FieldLegend>{t("owner.shopForm.shopDetails")}</FieldLegend>
 
           <Field data-invalid={!!errors.shopName}>
-            <FieldLabel htmlFor="shopName">Shop name *</FieldLabel>
+            <FieldLabel htmlFor="shopName">
+              {t("owner.shopForm.shopName")}
+            </FieldLabel>
             <Input
               id="shopName"
               aria-invalid={!!errors.shopName}
@@ -255,7 +260,9 @@ export function ShopRegistrationForm(props: Props) {
           </Field>
 
           <Field data-invalid={!!errors.ownerName}>
-            <FieldLabel htmlFor="ownerName">Owner name *</FieldLabel>
+            <FieldLabel htmlFor="ownerName">
+              {t("owner.shopForm.ownerName")}
+            </FieldLabel>
             <Input
               id="ownerName"
               autoComplete="name"
@@ -266,7 +273,9 @@ export function ShopRegistrationForm(props: Props) {
           </Field>
 
           <Field data-invalid={!!errors.ardNumber}>
-            <FieldLabel htmlFor="ardNumber">ARD number *</FieldLabel>
+            <FieldLabel htmlFor="ardNumber">
+              {t("owner.shopForm.ardNumber")}
+            </FieldLabel>
             <Input
               id="ardNumber"
               autoCapitalize="characters"
@@ -277,14 +286,16 @@ export function ShopRegistrationForm(props: Props) {
             />
             <FieldDescription>
               {isProfile
-                ? "The ARD number can't be changed after approval."
-                : "The Authorised Ration Depot number of your shop. It can't be changed after approval."}
+                ? t("owner.shopForm.ardLocked")
+                : t("owner.shopForm.ardHelp")}
             </FieldDescription>
             <FieldError errors={[errors.ardNumber]} />
           </Field>
 
           <Field data-invalid={!!errors.mobile}>
-            <FieldLabel htmlFor="mobile">Mobile number *</FieldLabel>
+            <FieldLabel htmlFor="mobile">
+              {t("owner.shopForm.mobile")}
+            </FieldLabel>
             <Input
               id="mobile"
               type="tel"
@@ -298,7 +309,9 @@ export function ShopRegistrationForm(props: Props) {
           </Field>
 
           <Field data-invalid={!!errors.phone}>
-            <FieldLabel htmlFor="phone">Landline (optional)</FieldLabel>
+            <FieldLabel htmlFor="phone">
+              {t("owner.shopForm.landline")}
+            </FieldLabel>
             <Input
               id="phone"
               type="tel"
@@ -314,10 +327,12 @@ export function ShopRegistrationForm(props: Props) {
 
         {/* ------------------------------------------------- address */}
         <FieldSet>
-          <FieldLegend>Address</FieldLegend>
+          <FieldLegend>{t("owner.shopForm.addressSection")}</FieldLegend>
 
           <Field data-invalid={!!errors.address}>
-            <FieldLabel htmlFor="address">Address (optional)</FieldLabel>
+            <FieldLabel htmlFor="address">
+              {t("owner.shopForm.address")}
+            </FieldLabel>
             <Textarea
               id="address"
               rows={2}
@@ -329,10 +344,10 @@ export function ShopRegistrationForm(props: Props) {
           </Field>
 
           <Field data-invalid={!!errors.place}>
-            <FieldLabel htmlFor="place">Place *</FieldLabel>
+            <FieldLabel htmlFor="place">{t("owner.shopForm.place")}</FieldLabel>
             <Input
               id="place"
-              placeholder="Town or village"
+              placeholder={t("owner.shopForm.placeHint")}
               aria-invalid={!!errors.place}
               {...form.register("place")}
             />
@@ -341,7 +356,9 @@ export function ShopRegistrationForm(props: Props) {
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Field data-invalid={!!errors.taluk}>
-              <FieldLabel htmlFor="taluk">Taluk (optional)</FieldLabel>
+              <FieldLabel htmlFor="taluk">
+                {t("owner.shopForm.taluk")}
+              </FieldLabel>
               <Input
                 id="taluk"
                 aria-invalid={!!errors.taluk}
@@ -351,7 +368,9 @@ export function ShopRegistrationForm(props: Props) {
             </Field>
 
             <Field data-invalid={!!errors.pincode}>
-              <FieldLabel htmlFor="pincode">Pincode (optional)</FieldLabel>
+              <FieldLabel htmlFor="pincode">
+                {t("owner.shopForm.pincode")}
+              </FieldLabel>
               <Input
                 id="pincode"
                 inputMode="numeric"
@@ -365,13 +384,15 @@ export function ShopRegistrationForm(props: Props) {
           </div>
 
           <Field data-invalid={!!errors.district}>
-            <FieldLabel htmlFor="district">District *</FieldLabel>
+            <FieldLabel htmlFor="district">
+              {t("owner.shopForm.district")}
+            </FieldLabel>
             <NativeSelect
               id="district"
               aria-invalid={!!errors.district}
               {...form.register("district")}
             >
-              <option value="">Choose a district</option>
+              <option value="">{t("owner.shopForm.chooseDistrict")}</option>
               {KERALA_DISTRICTS.map((district) => (
                 <option key={district} value={district}>
                   {district}
@@ -386,10 +407,9 @@ export function ShopRegistrationForm(props: Props) {
 
         {/* ------------------------------------------------ location */}
         <FieldSet>
-          <FieldLegend>Shop location *</FieldLegend>
+          <FieldLegend>{t("owner.shopForm.location")}</FieldLegend>
           <FieldDescription>
-            Customers use this to find the nearest shop. Stand at the shop and
-            use your current location, or tap the place on the map.
+            {t("owner.shopForm.locationHelp")}
           </FieldDescription>
           <Field data-invalid={!!locationError}>
             <LocationPicker
@@ -421,11 +441,13 @@ export function ShopRegistrationForm(props: Props) {
 
         {/* ------------------------------------------------- timings */}
         <FieldSet>
-          <FieldLegend>Timings</FieldLegend>
+          <FieldLegend>{t("owner.shopForm.timings")}</FieldLegend>
 
           <div className="grid grid-cols-2 gap-4">
             <Field data-invalid={!!errors.openingTime}>
-              <FieldLabel htmlFor="openingTime">Opens at *</FieldLabel>
+              <FieldLabel htmlFor="openingTime">
+                {t("owner.shopForm.opensAt")}
+              </FieldLabel>
               <Input
                 id="openingTime"
                 type="time"
@@ -435,7 +457,9 @@ export function ShopRegistrationForm(props: Props) {
               <FieldError errors={[errors.openingTime]} />
             </Field>
             <Field data-invalid={!!errors.closingTime}>
-              <FieldLabel htmlFor="closingTime">Closes at *</FieldLabel>
+              <FieldLabel htmlFor="closingTime">
+                {t("owner.shopForm.closesAt")}
+              </FieldLabel>
               <Input
                 id="closingTime"
                 type="time"
@@ -448,7 +472,9 @@ export function ShopRegistrationForm(props: Props) {
 
           <div className="grid grid-cols-2 gap-4">
             <Field data-invalid={!!errors.lunchStart}>
-              <FieldLabel htmlFor="lunchStart">Lunch from</FieldLabel>
+              <FieldLabel htmlFor="lunchStart">
+                {t("owner.shopForm.lunchFrom")}
+              </FieldLabel>
               <Input
                 id="lunchStart"
                 type="time"
@@ -458,7 +484,9 @@ export function ShopRegistrationForm(props: Props) {
               <FieldError errors={[errors.lunchStart]} />
             </Field>
             <Field data-invalid={!!errors.lunchEnd}>
-              <FieldLabel htmlFor="lunchEnd">Lunch until</FieldLabel>
+              <FieldLabel htmlFor="lunchEnd">
+                {t("owner.shopForm.lunchUntil")}
+              </FieldLabel>
               <Input
                 id="lunchEnd"
                 type="time"
@@ -468,16 +496,16 @@ export function ShopRegistrationForm(props: Props) {
               <FieldError errors={[errors.lunchEnd]} />
             </Field>
           </div>
-          <FieldDescription>
-            Lunch break is optional. Leave both empty if there is none.
-          </FieldDescription>
+          <FieldDescription>{t("owner.shopForm.lunchHelp")}</FieldDescription>
 
           <Controller
             control={form.control}
             name="weeklyOff"
             render={({ field }) => (
               <FieldSet>
-                <FieldLegend variant="label">Weekly off days</FieldLegend>
+                <FieldLegend variant="label">
+                  {t("owner.shopForm.weeklyOff")}
+                </FieldLegend>
                 <div className="grid grid-cols-4 gap-2 sm:grid-cols-7">
                   {WEEK_DAYS.map((day) => {
                     const checked = field.value.includes(day.value);
@@ -503,7 +531,7 @@ export function ShopRegistrationForm(props: Props) {
                             )
                           }
                         />
-                        {day.label}
+                        {t(`daysShort.${day.value}` as TKey)}
                       </label>
                     );
                   })}
@@ -517,14 +545,14 @@ export function ShopRegistrationForm(props: Props) {
 
         {/* --------------------------------------------------- photo */}
         <Field>
-          <FieldLabel htmlFor="photo">Shop photo (optional)</FieldLabel>
+          <FieldLabel htmlFor="photo">{t("owner.shopForm.photo")}</FieldLabel>
           <div className="flex items-center gap-3">
             <div className="flex size-20 shrink-0 items-center justify-center overflow-hidden rounded-lg border bg-muted">
               {currentPhoto ? (
                 // eslint-disable-next-line @next/next/no-img-element -- local preview / storage URL
                 <img
                   src={currentPhoto}
-                  alt="Shop photo preview"
+                  alt={t("owner.shopForm.photoPreview")}
                   className="size-full object-cover"
                 />
               ) : (
@@ -544,10 +572,12 @@ export function ShopRegistrationForm(props: Props) {
           </div>
           <FieldDescription>
             {photoBusy
-              ? "Preparing photo…"
+              ? t("owner.shopForm.preparingPhoto")
               : photo
-                ? `Photo ready (${Math.round(photo.blob.size / 1024)} KB).`
-                : "A clear photo of the shop front helps customers find it."}
+                ? t("owner.shopForm.photoReady", {
+                    size: Math.round(photo.blob.size / 1024),
+                  })
+                : t("owner.shopForm.photoHelp")}
           </FieldDescription>
         </Field>
 
@@ -570,8 +600,7 @@ export function ShopRegistrationForm(props: Props) {
                 />
                 <div className="flex flex-col gap-1">
                   <FieldLabel htmlFor="declaration" className="font-normal">
-                    I confirm I am the licensed owner/operator of this ration
-                    shop.
+                    {t("owner.shopForm.declaration")}
                   </FieldLabel>
                   <FieldError errors={[fieldState.error]} />
                 </div>
@@ -582,27 +611,27 @@ export function ShopRegistrationForm(props: Props) {
 
         {formError && (
           <Alert variant="destructive">
-            <AlertDescription>{formError}</AlertDescription>
+            <AlertDescription>{t.maybe(formError)}</AlertDescription>
           </Alert>
         )}
 
         <Button type="submit" size="lg" disabled={busy}>
           {isSubmitting && <Loader2Icon className="animate-spin" aria-hidden />}
           {props.mode === "profile"
-            ? "Save changes"
+            ? t("owner.shopForm.saveChanges")
             : props.mode === "resubmit"
-              ? "Save and resubmit"
-              : "Submit for approval"}
+              ? t("owner.shopForm.saveResubmit")
+              : t("owner.shopForm.submit")}
         </Button>
       </FieldGroup>
     </form>
   );
 }
 
-const FIELD_LABELS: Record<AutofillField, string> = {
-  place: "Place",
-  pincode: "Pincode",
-  district: "District",
+const FIELD_LABELS: Record<AutofillField, TKey> = {
+  place: "owner.shopForm.fieldPlace",
+  pincode: "owner.shopForm.fieldPincode",
+  district: "owner.shopForm.fieldDistrict",
 };
 
 /** Under the map: "Finding the place…", "Filled: Place, Pincode", or a suggestion. */
@@ -617,6 +646,7 @@ function AutofillNote({
   suggestion: AutofillValues;
   onUse: () => void;
 }) {
+  const t: T = useT();
   if (state.status === "idle") return null;
   if (state.status === "loading") {
     return (
@@ -625,14 +655,14 @@ function AutofillNote({
         aria-live="polite"
       >
         <Loader2Icon className="size-4 animate-spin" aria-hidden />
-        Finding the place name…
+        {t("owner.shopForm.finding")}
       </p>
     );
   }
   if (state.status === "error") {
     return (
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        {state.message}
+        {t.maybe(state.message)}
       </p>
     );
   }
@@ -642,8 +672,7 @@ function AutofillNote({
   if (!found.place && !found.pincode && !found.district) {
     return (
       <p className="text-sm text-muted-foreground" aria-live="polite">
-        No place name found for this spot. Please type the place, pincode and
-        district above.
+        {t("owner.shopForm.noPlace")}
       </p>
     );
   }
@@ -653,25 +682,24 @@ function AutofillNote({
       {filled.length > 0 && (
         <p className="flex items-center gap-2 text-green-700">
           <MapPinIcon className="size-4" aria-hidden />
-          Filled from the map: {filled.map((f) => FIELD_LABELS[f]).join(", ")}.
-          Please check them above.
+          {t("owner.shopForm.filledFromMap", {
+            fields: filled.map((f) => t(FIELD_LABELS[f])).join(", "),
+          })}
         </p>
       )}
       {!found.pincode && (
-        <p className="text-muted-foreground">
-          The map has no pincode for this spot. Please type it.
-        </p>
+        <p className="text-muted-foreground">{t("owner.shopForm.noPincode")}</p>
       )}
       {suggested.length > 0 && (
         <div className="flex flex-wrap items-center gap-2 rounded-lg border bg-muted/50 p-2">
           <span>
-            The map says:{" "}
+            {t("owner.shopForm.mapSays")}{" "}
             {suggested
-              .map(([field, value]) => `${FIELD_LABELS[field]} ${value}`)
+              .map(([field, value]) => `${t(FIELD_LABELS[field])} ${value}`)
               .join(" · ")}
           </span>
           <Button type="button" size="sm" variant="outline" onClick={onUse}>
-            Use these
+            {t("owner.shopForm.useThese")}
           </Button>
         </div>
       )}

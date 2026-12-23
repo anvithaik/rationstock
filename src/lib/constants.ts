@@ -65,10 +65,20 @@ export const CARD_TYPE_INFO: Record<CardType, CardTypeInfo> = {
   },
 };
 
-/** e.g. "PHH (BPL) — Pink card" — users know cards by BPL/APL and by colour. */
-export function cardTypeLabel(code: CardType): string {
+/**
+ * e.g. "PHH (BPL) — Pink card" — users know cards by BPL/APL and by colour.
+ * In Malayalam: "PHH (BPL) — പിങ്ക് കാർഡ്" (codes stay as printed on the card).
+ */
+export function cardTypeLabel(code: CardType, lang: Language = "en"): string {
   const info = CARD_TYPE_INFO[code];
-  return `${info.code} (${info.commonName}) — ${info.colourEn}`;
+  const colour = lang === "ml" ? info.colourMl : info.colourEn;
+  return `${info.code} (${info.commonName}) — ${colour}`;
+}
+
+/** "Pink card" / "പിങ്ക് കാർഡ്". */
+export function cardColour(code: CardType, lang: Language = "en"): string {
+  const info = CARD_TYPE_INFO[code];
+  return lang === "ml" ? info.colourMl : info.colourEn;
 }
 
 /** Kerala's 14 districts (used in dropdowns). */

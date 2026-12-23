@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 
 import type { ActionResult } from "@/lib/action-result";
 import { requireRole } from "@/lib/auth/session";
+import { getT, saveLangCookie } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   customerOnboardingSchema,
@@ -19,9 +20,10 @@ export async function saveCustomerProfile(
   input: CustomerOnboardingInput,
 ): Promise<ActionResult> {
   // 1. Never trust the browser: validate again on the server.
+  const t = await getT();
   const parsed = customerOnboardingSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, message: "Please check the form and try again." };
+    return { ok: false, message: t("common.checkForm") };
   }
 
   // 2. Only a card holder (role "user") fills this form.
@@ -36,8 +38,10 @@ export async function saveCustomerProfile(
     .eq("id", user.id);
 
   if (error) {
-    return { ok: false, message: "Could not save. Please try again." };
+    return { ok: false, message: t("common.couldNotSave") };
   }
+  // The app now speaks the language chosen in the form.
+  await saveLangCookie(parsed.data.preferredLanguage);
 
   redirect("/shops/select");
 }

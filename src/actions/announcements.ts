@@ -16,6 +16,7 @@ import {
   type BilingualText,
   type MessageText,
 } from "@/lib/push/messages";
+import { getT } from "@/lib/i18n/server";
 import { createClient } from "@/lib/supabase/server";
 import {
   announcementSchema,
@@ -91,9 +92,10 @@ const asTyped = (text: CustomText): MessageText => ({
 export async function createAnnouncement(
   input: AnnouncementInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = announcementSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, message: "Please check the form." };
+    return { ok: false, message: t("common.checkForm") };
   }
   const shop = await requireMyApprovedShop();
   const text = asTyped(parsed.data);
@@ -107,12 +109,13 @@ export async function createAnnouncement(
   });
   return saved
     ? { ok: true }
-    : { ok: false, message: "Could not save. Please try again." };
+    : { ok: false, message: t("common.couldNotSave") };
 }
 
 export async function deleteAnnouncement(id: string): Promise<ActionResult> {
+  const t = await getT();
   if (!z.uuid().safeParse(id).success) {
-    return { ok: false, message: "Invalid announcement." };
+    return { ok: false, message: t("owner.act.invalidAnnouncement") };
   }
   const shop = await requireMyApprovedShop();
   const supabase = await createClient();
@@ -122,7 +125,7 @@ export async function deleteAnnouncement(id: string): Promise<ActionResult> {
     .eq("id", id)
     .eq("shop_id", shop.id);
   if (error) {
-    return { ok: false, message: "Could not delete. Please try again." };
+    return { ok: false, message: t("owner.act.couldNotDelete") };
   }
   return { ok: true };
 }
@@ -131,9 +134,10 @@ export async function deleteAnnouncement(id: string): Promise<ActionResult> {
 export async function notifyStockArrival(
   input: NotifyStockInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = notifyStockSchema.safeParse(input);
   if (!parsed.success) {
-    return { ok: false, message: "Nothing to send." };
+    return { ok: false, message: t("owner.act.nothingToSend") };
   }
   const shop = await requireMyApprovedShop();
   const { groups, custom } = parsed.data;
@@ -159,7 +163,7 @@ export async function notifyStockArrival(
     });
     return saved
       ? { ok: true }
-      : { ok: false, message: "Could not send. Please try again." };
+      : { ok: false, message: t("common.couldNotSend") };
   }
 
   // Auto text → one announcement per card-type group, so each customer
@@ -179,8 +183,7 @@ export async function notifyStockArrival(
       sendPush: true,
       push: auto,
     });
-    if (!saved)
-      return { ok: false, message: "Could not send. Please try again." };
+    if (!saved) return { ok: false, message: t("common.couldNotSend") };
   }
   return { ok: true };
 }
@@ -189,8 +192,10 @@ export async function notifyStockArrival(
 export async function notifyHoliday(
   input: NotifyHolidayInput,
 ): Promise<ActionResult> {
+  const t = await getT();
   const parsed = notifyHolidaySchema.safeParse(input);
-  if (!parsed.success) return { ok: false, message: "Invalid holiday." };
+  if (!parsed.success)
+    return { ok: false, message: t("owner.act.invalidHoliday") };
 
   const shop = await requireMyApprovedShop();
   const supabase = await createClient();
@@ -200,9 +205,9 @@ export async function notifyHoliday(
     .eq("id", parsed.data.holidayId)
     .eq("shop_id", shop.id)
     .maybeSingle();
-  if (!holiday) return { ok: false, message: "This holiday was not found." };
+  if (!holiday) return { ok: false, message: t("owner.act.holidayNotFound") };
   if (holiday.date < todayIST()) {
-    return { ok: false, message: "This holiday has already passed." };
+    return { ok: false, message: t("owner.act.holidayPassed") };
   }
 
   const isWorking =
@@ -228,5 +233,5 @@ export async function notifyHoliday(
   });
   return saved
     ? { ok: true }
-    : { ok: false, message: "Could not send. Please try again." };
+    : { ok: false, message: t("common.couldNotSend") };
 }

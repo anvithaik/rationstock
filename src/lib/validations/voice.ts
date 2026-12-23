@@ -15,7 +15,7 @@ export const voiceParseRequestSchema = z.object({
   text: z
     .string()
     .trim()
-    .min(1, { error: "Say or type the stock first" })
+    .min(1, { error: "owner.valid.sayFirst" })
     .max(VOICE_TEXT_LIMIT, {
       error: `Keep it under ${VOICE_TEXT_LIMIT} characters`,
     }),

@@ -11,22 +11,18 @@ import {
 import { useEffect, useState } from "react";
 
 import { ReportStockDialog } from "@/components/customer/report-stock-dialog";
+import { useT } from "@/components/i18n/language-provider";
 import {
   CardStockView,
   type CardStockCell,
   type CardStockItem,
 } from "@/components/stock/card-stock-view";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import {
-  CARD_TYPES,
-  isItemUnit,
-  type CardType,
-  type Language,
-} from "@/lib/constants";
+import { CARD_TYPES, isItemUnit, type CardType } from "@/lib/constants";
 import { saveSnapshot } from "@/lib/offline/snapshot";
 import { createClient } from "@/lib/supabase/client";
 import { cn } from "@/lib/utils";
-import { updatedAgo } from "@/lib/utils/freshness";
+import { timeAgo } from "@/lib/utils/freshness";
 import { summarizeCardStock } from "@/lib/utils/stock-summary";
 import { STOCK_STATUSES } from "@/lib/validations/stock";
 import type { Database } from "@/types/database";
@@ -68,7 +64,6 @@ export function LiveStock({
   shopId,
   shopName,
   myCard,
-  language,
   items,
   initialCells,
   initialNow,
@@ -78,13 +73,15 @@ export function LiveStock({
   /** Saved with the offline snapshot ("last saved stock of <shop>"). */
   shopName: string;
   myCard: CardType;
-  language: Language;
   items: CardStockItem[];
   initialCells: CardStockCell[];
   /** Server time (ISO) for the first render; then a clock ticks here. */
   initialNow: string;
   initialReported: string[];
 }) {
+  const t = useT();
+  // Item names follow the app's language (Phase 11).
+  const language = t.lang;
   const [cells, setCells] = useState(initialCells);
   const [now, setNow] = useState(() => new Date(initialNow));
   const [flashing, setFlashing] = useState<ReadonlySet<string>>(new Set());
@@ -161,6 +158,9 @@ export function LiveStock({
     return language === "ml" ? item.name_ml : item.name_en;
   };
 
+  const itemCount = (n: number) =>
+    t(n === 1 ? "stock.itemsOne" : "stock.itemsOther", { n });
+
   const otherCards = CARD_TYPES.filter((c) => c !== myCard);
   const summary = summarizeCardStock(
     cells,
@@ -175,23 +175,23 @@ export function LiveStock({
         <SummaryTile
           icon={PackageCheckIcon}
           iconClass="bg-stock-available text-white"
-          label="Available now"
-          value={`${summary.available} item${summary.available === 1 ? "" : "s"}`}
+          label={t("stock.availableNow")}
+          value={itemCount(summary.available)}
         />
         <SummaryTile
           icon={PackageXIcon}
           iconClass="bg-stock-out text-white"
-          label="Out of stock"
-          value={`${summary.outOfStock} item${summary.outOfStock === 1 ? "" : "s"}`}
+          label={t("stock.out")}
+          value={itemCount(summary.outOfStock)}
         />
         <SummaryTile
           icon={ClockIcon}
           iconClass="bg-secondary text-secondary-foreground"
-          label="Last update"
+          label={t("stock.lastUpdate")}
           value={
             summary.lastUpdate
-              ? updatedAgo(summary.lastUpdate, now).replace(/^Updated /, "")
-              : "No data yet"
+              ? timeAgo(summary.lastUpdate, now, t.lang)
+              : t("stock.noData")
           }
         />
       </div>
@@ -213,11 +213,11 @@ export function LiveStock({
         )}
       />
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-        <span>Stock is updated by the shop and may not be exact.</span>
+        <span>{t("stock.disclaimer")}</span>
         {live && (
           <span className="flex items-center gap-1 text-stock-available">
             <RadioIcon className="size-3.5" aria-hidden />
-            Live
+            {t("stock.live")}
           </span>
         )}
       </p>
@@ -225,7 +225,7 @@ export function LiveStock({
       {/* Other cards: collapsed by default (spec). */}
       <details className="group rounded-xl border bg-card">
         <summary className="flex min-h-12 cursor-pointer list-none items-center justify-between px-4 font-medium">
-          Other card types
+          {t("card.otherTypes")}
           <ChevronDownIcon
             className="size-5 transition-transform group-open:rotate-180"
             aria-hidden

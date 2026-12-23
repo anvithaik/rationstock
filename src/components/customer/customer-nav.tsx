@@ -11,14 +11,16 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
+import { useT } from "@/components/i18n/language-provider";
 import { sidebarLinkClass } from "@/components/shared/sidebar-link";
+import type { TKey } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 
-const ITEMS: { href: string; label: string; icon: LucideIcon }[] = [
-  { href: "/home", label: "Home", icon: HomeIcon },
-  { href: "/notifications", label: "Notifications", icon: BellIcon },
-  { href: "/help", label: "Help", icon: LifeBuoyIcon },
-  { href: "/profile", label: "Profile", icon: UserIcon },
+const ITEMS: { href: string; label: TKey; icon: LucideIcon }[] = [
+  { href: "/home", label: "nav.home", icon: HomeIcon },
+  { href: "/notifications", label: "nav.notifications", icon: BellIcon },
+  { href: "/help", label: "nav.help", icon: LifeBuoyIcon },
+  { href: "/profile", label: "nav.profile", icon: UserIcon },
 ];
 
 function isActive(pathname: string | null, href: string): boolean {
@@ -42,9 +44,10 @@ export function CustomerNav({
 }: {
   notificationsBadge?: React.ReactNode;
 }) {
+  const t = useT();
   return (
     <nav
-      aria-label="Main"
+      aria-label={t("nav.main")}
       className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(61_16_24/0.06)] backdrop-blur md:hidden"
     >
       <Suspense fallback={<BottomLinks pathname={null} badge={null} />}>
@@ -59,8 +62,9 @@ export function CustomerSidebarNav({
 }: {
   notificationsBadge?: React.ReactNode;
 }) {
+  const t = useT();
   return (
-    <nav aria-label="Main" className="flex flex-col gap-1">
+    <nav aria-label={t("nav.main")} className="flex flex-col gap-1">
       <Suspense fallback={<SidebarLinks pathname={null} badge={null} />}>
         <WithPathname view={SidebarLinks} badge={notificationsBadge} />
       </Suspense>
@@ -79,6 +83,7 @@ function WithPathname({
 }
 
 function BottomLinks({ pathname, badge }: BarProps) {
+  const t = useT();
   return (
     <div className="mx-auto flex max-w-3xl">
       {ITEMS.map(({ href, label, icon: Icon }) => {
@@ -109,7 +114,7 @@ function BottomLinks({ pathname, badge }: BarProps) {
               <Icon className="size-6" aria-hidden />
               {href === "/notifications" && badge}
             </span>
-            {label}
+            {t(label)}
           </Link>
         );
       })}
@@ -118,6 +123,7 @@ function BottomLinks({ pathname, badge }: BarProps) {
 }
 
 function SidebarLinks({ pathname, badge }: BarProps) {
+  const t = useT();
   return (
     <>
       {ITEMS.map(({ href, label, icon: Icon }) => {
@@ -133,7 +139,7 @@ function SidebarLinks({ pathname, badge }: BarProps) {
               <Icon className="size-5" aria-hidden />
               {href === "/notifications" && badge}
             </span>
-            {label}
+            {t(label)}
           </Link>
         );
       })}

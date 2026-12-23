@@ -5,16 +5,17 @@ import type { Database } from "@/types/database";
 
 import { districtSchema, emptyToNull, optionalMobileSchema } from "./common";
 
+/**
+ * Error messages here are i18n keys ("validation.place"): FieldError and
+ * the server actions translate them with t.maybe() (Phase 11).
+ */
+
 /** Customer onboarding form (/onboarding/customer). */
 export const customerOnboardingSchema = z
   .object({
-    cardType: z.enum(CARD_TYPES, { error: "Choose your ration card type" }),
+    cardType: z.enum(CARD_TYPES, { error: "validation.chooseCard" }),
     district: districtSchema,
-    place: z
-      .string()
-      .trim()
-      .min(2, { error: "Enter your place (town or village)" })
-      .max(100),
+    place: z.string().trim().min(2, { error: "validation.place" }).max(100),
     phone: optionalMobileSchema,
     // Location is optional for customers: null = not shared.
     lat: z.number().min(-90).max(90).nullable(),
@@ -22,7 +23,7 @@ export const customerOnboardingSchema = z
     preferredLanguage: z.enum(LANGUAGES),
   })
   .refine((v) => (v.lat === null) === (v.lng === null), {
-    error: "Location is incomplete. Please try again.",
+    error: "validation.locationIncomplete",
     path: ["lat"],
   });
 
@@ -54,22 +55,19 @@ export const stockReportSchema = z.object({
   reason: z
     .string()
     .trim()
-    .min(3, { error: "Tell us what is wrong (at least 3 letters)" })
-    .max(500, { error: "Keep it under 500 characters" }),
+    .min(3, { error: "validation.reasonMin" })
+    .max(500, { error: "validation.max500" }),
 });
 export type StockReportInput = z.input<typeof stockReportSchema>;
 
 /** "Rate this shop": 1–5 stars + optional comment. One per user (editable). */
 export const reviewSchema = z.object({
   rating: z
-    .number({ error: "Choose 1 to 5 stars" })
+    .number({ error: "validation.stars" })
     .int()
-    .min(1, { error: "Choose 1 to 5 stars" })
+    .min(1, { error: "validation.stars" })
     .max(5),
-  comment: z
-    .string()
-    .trim()
-    .max(1000, { error: "Keep it under 1000 characters" }),
+  comment: z.string().trim().max(1000, { error: "validation.max1000" }),
 });
 export type ReviewInput = z.input<typeof reviewSchema>;
 
@@ -77,5 +75,5 @@ export type ReviewInput = z.input<typeof reviewSchema>;
 export const fullNameSchema = z
   .string()
   .trim()
-  .min(2, { error: "Enter your name" })
-  .max(80, { error: "Keep it under 80 characters" });
+  .min(2, { error: "validation.name" })
+  .max(80, { error: "validation.max80" });
