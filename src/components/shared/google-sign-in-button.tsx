@@ -6,11 +6,14 @@ import { toast } from "sonner";
 
 import { useT } from "@/components/i18n/language-provider";
 import { Button } from "@/components/ui/button";
-import { createClient } from "@/lib/supabase/client";
 
 /**
  * "Continue with Google". Supabase sends the browser to Google; after the
  * user agrees, Google -> Supabase -> our /auth/callback route.
+ *
+ * Phase 11D (Lighthouse): the Supabase client (and Zod, via env.ts) is
+ * loaded only when the button is pressed, not with the page — about 90 KB
+ * less JavaScript before the login page can be used.
  */
 export function GoogleSignInButton() {
   const t = useT();
@@ -18,13 +21,19 @@ export function GoogleSignInButton() {
 
   async function handleClick() {
     setPending(true);
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider: "google",
-      // window.location.origin = http://localhost:3000 locally, the Vercel URL
-      // in production — so the same code works in both places.
-      options: { redirectTo: `${window.location.origin}/auth/callback` },
-    });
+    let error: unknown = null;
+    try {
+      const { createClient } = await import("@/lib/supabase/client");
+      ({ error } = await createClient().auth.signInWithOAuth({
+        provider: "google",
+        // window.location.origin = http://localhost:3000 locally, the Vercel URL
+        // in production — so the same code works in both places.
+        options: { redirectTo: `${window.location.origin}/auth/callback` },
+      }));
+    } catch (loadError) {
+      // e.g. no internet: the client code could not be downloaded.
+      error = loadError;
+    }
 
     // On success the browser is already navigating to Google.
     if (error) {

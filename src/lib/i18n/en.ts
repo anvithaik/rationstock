@@ -15,6 +15,7 @@ export const en = {
     couldNotSend: "Could not send. Please try again.",
     checkForm: "Please check the form and try again.",
     cancel: "Cancel",
+    close: "Close",
     save: "Save",
     send: "Send",
     ok: "OK",

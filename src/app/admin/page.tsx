@@ -114,7 +114,7 @@ async function Counts() {
           <p className="text-xl font-bold">
             {firstName ? `Welcome back, ${firstName}!` : "Welcome back!"}
           </p>
-          <p className="text-sm text-white/85">
+          <p className="text-sm text-white/90">
             Approve shops, manage items and keep RationStock running.
           </p>
         </div>

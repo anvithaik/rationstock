@@ -147,7 +147,7 @@ async function Overview() {
             <h1 className="text-2xl leading-tight font-extrabold break-words">
               {shop.shop_name}
             </h1>
-            <p className="text-sm text-white/85">
+            <p className="text-sm text-white/90">
               {t("common.ard", { ard: shop.ard_number })} · {shop.place}
             </p>
             {/* white pill: the green/amber/red status stays readable on red */}

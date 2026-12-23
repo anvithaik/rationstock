@@ -195,7 +195,9 @@ export function BrandLogo({
           <span
             className={cn(
               "truncate text-xs font-semibold",
-              onDark ? "text-secondary" : "text-muted-foreground",
+              // Pale yellow: the brand yellow on red is only 3.5:1 for this small
+              // text; #ffe9a6 is 4.5:1+ (Phase 11D).
+              onDark ? "text-[#ffe9a6]" : "text-muted-foreground",
             )}
           >
             {subtitle}

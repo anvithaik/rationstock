@@ -104,7 +104,7 @@ async function Home() {
               <h1 className="text-2xl leading-tight font-extrabold">
                 {shop.shop_name}
               </h1>
-              <p className="text-sm text-white/85">
+              <p className="text-sm text-white/90">
                 {t("common.ard", { ard: shop.ard_number })} · {shop.place}
               </p>
             </div>

@@ -108,7 +108,9 @@
 
   --ration-aay: oklch(0.86 0.17 92);
   --ration-phh: oklch(0.78 0.13 350);
-  --ration-nps: oklch(0.62 0.15 250);
+  --ration-nps: oklch(
+    0.55 0.15 250
+  ); /* 0.62 failed AA with white text (3.6:1) → 4.85:1 */
   --ration-npns: oklch(0.9 0 0);
 
   --stock-available: oklch(0.55 0.15 150);
