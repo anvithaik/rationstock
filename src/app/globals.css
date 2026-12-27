@@ -10,9 +10,9 @@
   /* Noto Sans for Latin text, Noto Sans Malayalam for Malayalam text.
      The browser falls back to the second font for Malayalam characters. */
   --font-sans:
-    var(--font-noto-sans), var(--font-noto-malayalam), system-ui, sans-serif;
+    var(--font-jakarta), var(--font-noto-malayalam), system-ui, sans-serif;
   --font-heading:
-    var(--font-noto-sans), var(--font-noto-malayalam), system-ui, sans-serif;
+    var(--font-jakarta), var(--font-noto-malayalam), system-ui, sans-serif;
 
   /* Ration card colours (Section 4): AAY yellow, PHH pink, NPS blue, NPNS white/grey */
   --color-ration-aay: var(--ration-aay);
@@ -66,12 +66,16 @@
 :root {
   /* RationStock theme: red + yellow (user's choice, 2026-12-12; they
      tried blue and the original green, then came back to this one).
+     2026-12-23 "airy" redesign: same red + yellow, but lighter surfaces —
+     a lighter cream page, a soft rose wash at the top (body), white
+     glass bars instead of the red header/sidebar, rounder cards and pill
+     buttons. Buttons keep the full red: white text needs it (5.4:1).
        Deep Red #D50032 · Golden Yellow #FFC928 · Warm Cream #FFF8E7 ·
        Dark Maroon #3D1018 (text).
      Every shadcn component reads these variables, so changing them here
      re-colours the whole app. White text on yellow is hard to read, so
      yellow surfaces always use maroon text. */
-  --background: #fff8e7;
+  --background: #fffaf0;
   --foreground: #3d1018;
   --card: #ffffff;
   --card-foreground: #3d1018;
@@ -81,13 +85,13 @@
   --primary-foreground: #ffffff;
   --secondary: #ffc928;
   --secondary-foreground: #3d1018;
-  --muted: #f9eed4;
+  --muted: #fcf1e4;
   --muted-foreground: #74464e;
-  --accent: #fff1c4;
+  --accent: #fdecef;
   --accent-foreground: #3d1018;
   --destructive: oklch(0.577 0.245 27.325);
-  --border: #eedcb8;
-  --input: #e4cfa6;
+  --border: #f1e2cf;
+  --input: #e6d1b6;
   --ring: #d50032;
   /* Charts (Phase 10): red, gold, maroon, orange, rose */
   --chart-1: #d50032;
@@ -95,16 +99,16 @@
   --chart-3: #7a1029;
   --chart-4: #f08a24;
   --chart-5: #f4a3b4;
-  --radius: 0.75rem;
-  /* The red sidebar (Customer + Super Admin) */
-  --sidebar: #c4002e;
-  --sidebar-foreground: #ffffff;
-  --sidebar-primary: #ffc928;
-  --sidebar-primary-foreground: #3d1018;
-  --sidebar-accent: rgb(255 255 255 / 0.12);
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgb(255 255 255 / 0.18);
-  --sidebar-ring: #ffc928;
+  --radius: 1rem;
+  /* Sidebars (Admin, Shop owner): white glass; the current page is a red pill */
+  --sidebar: rgb(255 255 255 / 0.72);
+  --sidebar-foreground: #3d1018;
+  --sidebar-primary: #d50032;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #fdecef;
+  --sidebar-accent-foreground: #3d1018;
+  --sidebar-border: #f1e2cf;
+  --sidebar-ring: #d50032;
 
   --ration-aay: oklch(0.86 0.17 92);
   --ration-phh: oklch(0.78 0.13 350);
@@ -168,10 +172,224 @@
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply text-foreground;
+    /* the soft rose wash at the top of every page (airy design) */
+    background:
+      linear-gradient(180deg, #ffdbe1 0, #ffeef1 220px, transparent 520px)
+        no-repeat,
+      var(--background);
   }
   html {
     /* 16px base text, readable on small Android screens */
     @apply font-sans text-base;
+  }
+}
+
+/* ------------------------------------------------------------------
+   Motion (premium touches, 2026-12-23). Colours and layout unchanged —
+   these only add movement. Everything here is switched off for people
+   who ask their phone for less motion (prefers-reduced-motion).
+   ------------------------------------------------------------------ */
+
+/* Sections rise in one after another when a page opens. */
+@keyframes rs-rise {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.rs-stagger > * {
+  animation: rs-rise 0.55s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.rs-stagger > :nth-child(2) {
+  animation-delay: 60ms;
+}
+.rs-stagger > :nth-child(3) {
+  animation-delay: 120ms;
+}
+.rs-stagger > :nth-child(4) {
+  animation-delay: 180ms;
+}
+.rs-stagger > :nth-child(5) {
+  animation-delay: 240ms;
+}
+.rs-stagger > :nth-child(n + 6) {
+  animation-delay: 300ms;
+}
+
+/* A soft light that slowly drifts across the red hero cards. */
+@keyframes rs-glow {
+  0%,
+  100% {
+    transform: translate(-10%, -10%);
+  }
+  50% {
+    transform: translate(35%, 15%);
+  }
+}
+.rs-hero-glow::before {
+  content: "";
+  position: absolute;
+  inset: -40% auto auto -20%;
+  width: 70%;
+  aspect-ratio: 1;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgb(255 255 255 / 0.22),
+    rgb(255 255 255 / 0) 65%
+  );
+  pointer-events: none;
+  animation: rs-glow 12s ease-in-out infinite;
+}
+
+/* The yellow wave in the hero sways gently. */
+@keyframes rs-sway {
+  0%,
+  100% {
+    transform: translateX(0) scaleY(1);
+  }
+  50% {
+    transform: translateX(-3%) scaleY(1.06);
+  }
+}
+.rs-sway {
+  transform-box: fill-box;
+  transform-origin: bottom;
+  animation: rs-sway 7s ease-in-out infinite;
+}
+
+/* A light streak that sweeps over a main button every few seconds. */
+@keyframes rs-shine {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  60%,
+  100% {
+    transform: translateX(260%) skewX(-20deg);
+  }
+}
+.rs-shine {
+  position: relative;
+  overflow: hidden;
+}
+.rs-shine::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 40%;
+  background: linear-gradient(
+    90deg,
+    transparent,
+    rgb(255 255 255 / 0.45),
+    transparent
+  );
+  pointer-events: none;
+  animation: rs-shine 3.6s ease-in-out infinite 1s;
+}
+
+/* The logo floats a little on the landing and login pages. */
+@keyframes rs-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+.rs-float {
+  animation: rs-float 4.5s ease-in-out infinite;
+}
+
+/* Cards that lift slightly under the finger / mouse. */
+.rs-lift {
+  transition:
+    transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1),
+    box-shadow 0.25s;
+}
+.rs-lift:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 24px -14px rgb(61 16 24 / 0.35);
+}
+.rs-lift:active {
+  transform: scale(0.98);
+}
+
+/* A stock row that just changed (Realtime) pulses yellow twice. */
+@keyframes rs-flash {
+  0%,
+  100% {
+    background-color: transparent;
+  }
+  25%,
+  65% {
+    background-color: rgb(255 201 40 / 0.35);
+  }
+}
+.rs-flash {
+  animation: rs-flash 2.4s ease-in-out;
+}
+
+/* The short gold line under page titles draws itself in. */
+@keyframes rs-grow-x {
+  from {
+    transform: scaleX(0);
+  }
+}
+.rs-grow-x {
+  transform-origin: left;
+  animation: rs-grow-x 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) 0.2s backwards;
+}
+
+/* Rolling digits (RollingText component): each digit is a 0–9 column
+   that slides to its value, like a petrol-pump meter. The invisible
+   placeholder digit gives the box its size and baseline; clip-path (not
+   overflow) hides the rest, so the text baseline stays where it was. */
+.rs-roll {
+  font-variant-numeric: tabular-nums;
+}
+.rs-roll-digit {
+  position: relative;
+  display: inline-block;
+  clip-path: inset(0);
+}
+.rs-roll-col {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  flex-direction: column;
+  text-align: center;
+  transition: transform 0.9s cubic-bezier(0.16, 0.9, 0.24, 1);
+  /* first paint: roll in from 0 (only "from" — it ends at the real value) */
+  animation: rs-roll-in 1.1s cubic-bezier(0.16, 0.9, 0.24, 1) backwards;
+}
+@keyframes rs-roll-in {
+  from {
+    transform: translateY(0);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rs-stagger > *,
+  .rs-hero-glow::before,
+  .rs-sway,
+  .rs-shine::after,
+  .rs-float,
+  .rs-flash,
+  .rs-grow-x,
+  .rs-roll-col {
+    animation: none;
+  }
+  .rs-lift,
+  .rs-roll-col {
+    transition: none;
+  }
+  .rs-lift:hover {
+    transform: none;
   }
 }

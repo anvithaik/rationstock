@@ -23,12 +23,12 @@ const DEFAULT_ERROR: TKey = "login.failed";
 export default async function LoginPage({ searchParams }: PageProps<"/login">) {
   const t = await getT();
   return (
-    <main className="relative mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-12">
+    <main className="rs-stagger relative mx-auto flex w-full max-w-sm flex-1 flex-col justify-center gap-6 px-4 py-12">
       <div className="absolute top-4 right-4">
         <LanguageToggle />
       </div>
       <div className="flex flex-col gap-2 text-center">
-        <BrandMark className="mx-auto size-20" />
+        <BrandMark className="rs-float mx-auto size-20" />
         <h1 className="text-3xl font-bold text-primary">{APP_NAME}</h1>
         <p className="text-lg">{APP_TAGLINE}</p>
         <p lang="ml" className="text-muted-foreground">

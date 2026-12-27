@@ -249,21 +249,3 @@ export function WheatSprig({ className }: { className?: string }) {
     </svg>
   );
 }
-
-/** The thin yellow wave under the red header. */
-export function AccentWave({ className }: { className?: string }) {
-  return (
-    <svg
-      viewBox="0 0 1200 14"
-      preserveAspectRatio="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={cn("block h-2.5 w-full", className)}
-      aria-hidden
-    >
-      <path
-        d="M0 0 H1200 V3 C 950 16, 700 -2, 450 8 C 280 14, 120 6, 0 10 Z"
-        fill="#ffc928"
-      />
-    </svg>
-  );
-}

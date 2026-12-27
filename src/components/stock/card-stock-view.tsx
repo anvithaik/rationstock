@@ -1,6 +1,7 @@
 "use client";
 
 import { useT } from "@/components/i18n/language-provider";
+import { RollingText } from "@/components/shared/rolling-text";
 import { StockStatusChip } from "@/components/stock/stock-status-chip";
 import {
   CARD_TYPE_INFO,
@@ -125,7 +126,7 @@ export function CardStockView({
                     className={cn(
                       "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 transition-colors duration-1000",
                       freshness === "stale" && "opacity-60",
-                      cell && flashing?.has(cell.id) && "bg-primary/10",
+                      cell && flashing?.has(cell.id) && "rs-flash",
                     )}
                   >
                     <div className="flex flex-col">
@@ -156,7 +157,7 @@ export function CardStockView({
                       {cell?.quantity != null &&
                         cell.status !== "out_of_stock" && (
                           <span className="text-sm font-semibold tabular-nums">
-                            {cell.quantity}{" "}
+                            <RollingText text={String(cell.quantity)} />{" "}
                             {cell.unit && t.maybe(`units.${cell.unit}`)}
                           </span>
                         )}

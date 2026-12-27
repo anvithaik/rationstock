@@ -12,7 +12,6 @@ import { usePathname } from "next/navigation";
 import { Suspense } from "react";
 
 import { useT } from "@/components/i18n/language-provider";
-import { sidebarLinkClass } from "@/components/shared/sidebar-link";
 import type { TKey } from "@/lib/i18n/translate";
 import { cn } from "@/lib/utils";
 
@@ -32,9 +31,10 @@ function isActive(pathname: string | null, href: string): boolean {
 type BarProps = { pathname: string | null; badge: React.ReactNode };
 
 /**
- * Card holder navigation (redesign 2026-12-12):
- *  - phones: a bottom bar (CustomerNav);
- *  - wide screens: links in the red sidebar (CustomerSidebarNav).
+ * Card holder navigation. Airy redesign (2026-12-23):
+ *  - phones: a floating white pill bar at the bottom (CustomerNav); the
+ *    current page is a red pill with its name;
+ *  - wide screens: pill tabs inside the top bar (CustomerTopNav).
  * usePathname() is request data, so it streams in (Suspense).
  * `notificationsBadge`: the unread number, made by the layout (a server
  * component reads the first count) and shown on the bell icon.
@@ -48,7 +48,7 @@ export function CustomerNav({
   return (
     <nav
       aria-label={t("nav.main")}
-      className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(61_16_24/0.06)] backdrop-blur md:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 rounded-full border bg-card/90 p-1.5 shadow-[0_14px_34px_-14px_rgb(61_16_24/0.45)] backdrop-blur-xl md:hidden"
     >
       <Suspense fallback={<BottomLinks pathname={null} badge={null} />}>
         <WithPathname view={BottomLinks} badge={notificationsBadge} />
@@ -57,16 +57,19 @@ export function CustomerNav({
   );
 }
 
-export function CustomerSidebarNav({
+export function CustomerTopNav({
   notificationsBadge,
 }: {
   notificationsBadge?: React.ReactNode;
 }) {
   const t = useT();
   return (
-    <nav aria-label={t("nav.main")} className="flex flex-col gap-1">
-      <Suspense fallback={<SidebarLinks pathname={null} badge={null} />}>
-        <WithPathname view={SidebarLinks} badge={notificationsBadge} />
+    <nav
+      aria-label={t("nav.main")}
+      className="flex items-center gap-1 rounded-full border border-white/80 bg-white/60 p-1"
+    >
+      <Suspense fallback={<TopLinks pathname={null} badge={null} />}>
+        <WithPathname view={TopLinks} badge={notificationsBadge} />
       </Suspense>
     </nav>
   );
@@ -85,7 +88,7 @@ function WithPathname({
 function BottomLinks({ pathname, badge }: BarProps) {
   const t = useT();
   return (
-    <div className="mx-auto flex max-w-3xl">
+    <div className="mx-auto flex max-w-3xl gap-1">
       {ITEMS.map(({ href, label, icon: Icon }) => {
         const active = isActive(pathname, href);
         return (
@@ -94,27 +97,17 @@ function BottomLinks({ pathname, badge }: BarProps) {
             href={href}
             aria-current={active ? "page" : undefined}
             className={cn(
-              "relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
-              active ? "text-primary" : "text-muted-foreground",
+              "relative flex min-h-12 flex-1 items-center justify-center gap-1.5 rounded-full px-2 text-xs font-semibold transition-all duration-300 outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              active
+                ? "flex-[1.6] bg-primary text-primary-foreground shadow-[0_8px_18px_-10px_rgb(213_0_50/0.8)]"
+                : "flex-col gap-0.5 text-muted-foreground",
             )}
           >
-            {/* red line on top of the current tab */}
-            {active && (
-              <span
-                className="absolute inset-x-6 top-0 h-1 rounded-b-full bg-primary"
-                aria-hidden
-              />
-            )}
-            <span
-              className={cn(
-                "relative flex h-8 w-12 items-center justify-center rounded-full",
-                active && "bg-primary/10",
-              )}
-            >
-              <Icon className="size-6" aria-hidden />
+            <span className="relative">
+              <Icon className="size-5" aria-hidden />
               {href === "/notifications" && badge}
             </span>
-            {t(label)}
+            <span className={cn(!active && "text-[10px]")}>{t(label)}</span>
           </Link>
         );
       })}
@@ -122,7 +115,7 @@ function BottomLinks({ pathname, badge }: BarProps) {
   );
 }
 
-function SidebarLinks({ pathname, badge }: BarProps) {
+function TopLinks({ pathname, badge }: BarProps) {
   const t = useT();
   return (
     <>
@@ -133,10 +126,15 @@ function SidebarLinks({ pathname, badge }: BarProps) {
             key={href}
             href={href}
             aria-current={active ? "page" : undefined}
-            className={sidebarLinkClass(active)}
+            className={cn(
+              "flex h-10 items-center gap-2 rounded-full px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+              active
+                ? "bg-primary text-primary-foreground shadow-[0_8px_18px_-10px_rgb(213_0_50/0.8)]"
+                : "text-foreground/80 hover:bg-accent",
+            )}
           >
             <span className="relative">
-              <Icon className="size-5" aria-hidden />
+              <Icon className="size-4" aria-hidden />
               {href === "/notifications" && badge}
             </span>
             {t(label)}

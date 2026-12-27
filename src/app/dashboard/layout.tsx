@@ -17,8 +17,8 @@ export default async function Layout({ children }: LayoutProps<"/dashboard">) {
       <AppHeader section={t("owner.nav.section")} language />
       <div className="flex w-full flex-1">
         <DashboardSidebar />
-        {/* pb-24: room for the bottom navigation bar on mobile */}
-        <div className="min-w-0 flex-1 pb-24 md:pb-0">{children}</div>
+        {/* pb-28: room for the floating bottom bar on mobile */}
+        <div className="min-w-0 flex-1 pb-28 md:pb-0">{children}</div>
       </div>
       <DashboardBottomNav />
     </>

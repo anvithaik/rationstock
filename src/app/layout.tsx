@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Noto_Sans, Noto_Sans_Malayalam } from "next/font/google";
+import { Noto_Sans_Malayalam, Plus_Jakarta_Sans } from "next/font/google";
 import { SerwistProvider } from "@serwist/next/react";
 import { Suspense } from "react";
 
@@ -11,9 +11,10 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import "./globals.css";
 
 // Fonts are downloaded at build time and served from our own domain (no
-// request to Google at runtime). Noto Sans Malayalam renders Malayalam well.
-const notoSans = Noto_Sans({
-  variable: "--font-noto-sans",
+// request to Google at runtime). Plus Jakarta Sans for English and numbers
+// (airy redesign, 2026-12-23); Noto Sans Malayalam renders Malayalam well.
+const jakarta = Plus_Jakarta_Sans({
+  variable: "--font-jakarta",
   subsets: ["latin"],
   display: "swap",
 });
@@ -43,14 +44,14 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: "#d50032",
+  themeColor: "#ffdbe1", // matches the light rose top of the airy design
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html
       lang="en"
-      className={`${notoSans.variable} ${notoSansMalayalam.variable} h-full antialiased`}
+      className={`${jakarta.variable} ${notoSansMalayalam.variable} h-full antialiased`}
     >
       <body className="flex min-h-full flex-col">
         {/*
