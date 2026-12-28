@@ -232,6 +232,10 @@ export const en = {
     submit: "Submit review",
     updated: "Review updated.",
     thanks: "Thank you for your review!",
+    yours: "Your review",
+    outOf5: "{n} out of 5 stars",
+    noComment: "No comment written.",
+    edit: "Edit",
   },
 
   complaint: {

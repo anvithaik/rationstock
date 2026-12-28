@@ -38,6 +38,7 @@ import { OFFLINE_SAVE_MESSAGE, isOffline } from "@/lib/offline/network";
 import { cn } from "@/lib/utils";
 import {
   parseQuantity,
+  tidyQuantityText,
   STOCK_STATUS_LABELS,
   STOCK_STATUSES,
   type StockRowInput,
@@ -696,7 +697,9 @@ export function VoiceAssistant({
                         value={row.quantityText}
                         aria-invalid={!!error}
                         onChange={(e) =>
-                          update(row.key, { quantityText: e.target.value })
+                          update(row.key, {
+                            quantityText: tidyQuantityText(e.target.value),
+                          })
                         }
                       />
                     </Labeled>
