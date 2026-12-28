@@ -1,8 +1,9 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2Icon, StarIcon } from "lucide-react";
+import { Loader2Icon, PencilIcon, StarIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import { toast } from "sonner";
 
@@ -22,18 +23,22 @@ import { reviewSchema, type ReviewInput } from "@/lib/validations/customer";
 
 const STARS = [1, 2, 3, 4, 5] as const;
 
-/** "Rate this shop": one review per customer, editable (spec 7.1). */
-export function ReviewForm({
-  existing,
-}: {
-  existing: {
-    rating: number;
-    comment: string | null;
-    is_hidden: boolean;
-  } | null;
-}) {
+type SavedReview = {
+  rating: number;
+  comment: string | null;
+  is_hidden: boolean;
+};
+
+/**
+ * "Rate this shop": one review per customer, editable (spec 7.1).
+ * Once saved, the review shows as a card; "Edit" opens the form again.
+ */
+export function ReviewForm({ existing }: { existing: SavedReview | null }) {
   const t = useT();
   const router = useRouter();
+  // Kept here too, so the card appears at once (before the page refreshes).
+  const [saved, setSaved] = useState<SavedReview | null>(existing);
+  const [editing, setEditing] = useState(existing === null);
   const form = useForm<ReviewInput>({
     resolver: zodResolver(reviewSchema),
     defaultValues: {
@@ -49,9 +54,62 @@ export function ReviewForm({
       toast.error(result.message);
       return;
     }
-    toast.success(existing ? t("review.updated") : t("review.thanks"));
+    toast.success(saved ? t("review.updated") : t("review.thanks"));
     form.reset(values);
+    setSaved({
+      rating: values.rating,
+      comment: values.comment?.trim() || null,
+      is_hidden: saved?.is_hidden ?? false,
+    });
+    setEditing(false);
     router.refresh();
+  }
+
+  if (saved && !editing) {
+    return (
+      <div className="flex flex-col gap-3">
+        <p className="text-sm font-medium">{t("review.yours")}</p>
+        <div
+          className="flex gap-0.5"
+          role="img"
+          aria-label={t("review.outOf5", { n: saved.rating })}
+        >
+          {STARS.map((star) => (
+            <StarIcon
+              key={star}
+              className={cn(
+                "size-6",
+                star <= saved.rating
+                  ? "fill-amber-400 text-amber-500"
+                  : "text-muted-foreground",
+              )}
+              aria-hidden
+            />
+          ))}
+        </div>
+        <p
+          className={cn(
+            "rounded-xl bg-muted px-3 py-2 text-sm break-words whitespace-pre-line",
+            !saved.comment && "text-muted-foreground",
+          )}
+        >
+          {saved.comment ?? t("review.noComment")}
+        </p>
+        {saved.is_hidden && (
+          <p className="text-sm text-muted-foreground">
+            {t("review.hiddenNote")}
+          </p>
+        )}
+        <Button
+          variant="outline"
+          className="w-fit"
+          onClick={() => setEditing(true)}
+        >
+          <PencilIcon aria-hidden />
+          {t("review.edit")}
+        </Button>
+      </div>
+    );
   }
 
   return (
@@ -114,19 +172,34 @@ export function ReviewForm({
         />
         <FieldError errors={[errors.comment]} />
       </Field>
-      {existing?.is_hidden && (
+      {saved?.is_hidden && (
         <p className="text-sm text-muted-foreground">
           {t("review.hiddenNote")}
         </p>
       )}
-      <Button
-        type="submit"
-        className="w-fit"
-        disabled={isSubmitting || (!!existing && !isDirty)}
-      >
-        {isSubmitting && <Loader2Icon className="animate-spin" aria-hidden />}
-        {existing ? t("review.update") : t("review.submit")}
-      </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          type="submit"
+          className="w-fit"
+          disabled={isSubmitting || (!!saved && !isDirty)}
+        >
+          {isSubmitting && <Loader2Icon className="animate-spin" aria-hidden />}
+          {saved ? t("review.update") : t("review.submit")}
+        </Button>
+        {saved && (
+          <Button
+            type="button"
+            variant="ghost"
+            disabled={isSubmitting}
+            onClick={() => {
+              form.reset();
+              setEditing(false);
+            }}
+          >
+            {t("common.cancel")}
+          </Button>
+        )}
+      </div>
     </form>
   );
 }

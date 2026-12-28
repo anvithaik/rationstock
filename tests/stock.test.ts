@@ -6,6 +6,7 @@ import {
   roundQuantity,
   stockRowSchema,
   stockSaveSchema,
+  tidyQuantityText,
 } from "@/lib/validations/stock";
 
 const ITEM_ID = "3f2b8a2e-6c1d-4f5e-9a7b-1c2d3e4f5a6b";
@@ -18,6 +19,21 @@ const row = {
   status: "available" as const,
   expectedDate: null,
 };
+
+describe("tidyQuantityText", () => {
+  it("drops the leading 0 when the owner types after it", () => {
+    expect(tidyQuantityText("090")).toBe("90");
+    expect(tidyQuantityText("0090")).toBe("90");
+    expect(tidyQuantityText("05.5")).toBe("5.5");
+  });
+
+  it("keeps 0, decimals and empty boxes as they are", () => {
+    expect(tidyQuantityText("0")).toBe("0");
+    expect(tidyQuantityText("0.5")).toBe("0.5");
+    expect(tidyQuantityText("100")).toBe("100");
+    expect(tidyQuantityText("")).toBe("");
+  });
+});
 
 describe("parseQuantity", () => {
   it("empty box means 'not set'", () => {

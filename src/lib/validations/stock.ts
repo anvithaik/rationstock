@@ -56,6 +56,15 @@ export function roundQuantity(value: number | null): number | null {
   return value === null ? null : Math.round(value * 100) / 100;
 }
 
+/**
+ * Cleans what the owner types in a quantity box: drops leading zeros, so
+ * typing 90 into a box that shows "0" gives "90", not "090".
+ * "0", "0.5" and "" stay as they are.
+ */
+export function tidyQuantityText(text: string): string {
+  return text.replace(/^(\s*)0+(?=\d)/, "$1");
+}
+
 /** Text in the quantity box -> number | null ("" = not set). */
 export function parseQuantity(text: string): number | null | "invalid" {
   const trimmed = text.trim();

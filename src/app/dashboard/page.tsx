@@ -21,6 +21,7 @@ import { Suspense } from "react";
 
 import { OpenStatusBadge } from "@/components/shared/open-status-badge";
 import { PushToggle } from "@/components/shared/push-toggle";
+import { RollingText } from "@/components/shared/rolling-text";
 import { buttonVariants } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { requireMyApprovedShop } from "@/lib/data/shops";
@@ -114,17 +115,21 @@ async function Overview() {
   const nextHoliday = holidays.find((h) => h.kind === "holiday");
 
   return (
-    <main className="flex flex-col gap-6 px-4 pb-6 md:px-6 md:pt-6">
+    <main className="rs-stagger flex flex-col gap-6 px-4 pb-6 md:px-6 md:pt-6">
       {/* Red hero (reference design): on phones it continues the red top
           bar edge to edge and ends in a yellow curve; on laptops it is a card. */}
-      <section className="relative -mx-4 overflow-hidden bg-linear-to-b from-[#c4002e] to-primary px-5 pt-5 pb-14 text-primary-foreground md:mx-0 md:rounded-3xl md:pb-12">
+      <section className="rs-hero-glow relative -mx-4 overflow-hidden bg-linear-to-b from-[#c4002e] to-primary px-5 pt-5 pb-14 text-primary-foreground md:mx-0 md:rounded-3xl md:pb-12">
         <svg
           viewBox="0 0 400 60"
           preserveAspectRatio="none"
           className="pointer-events-none absolute inset-x-0 bottom-0 h-12 w-full"
           aria-hidden
         >
-          <path d="M0 30 C 120 0, 260 60, 400 18 V60 H0 Z" fill="#ffc928" />
+          <path
+            d="M0 30 C 120 0, 260 60, 400 18 V60 H0 Z"
+            fill="#ffc928"
+            className="rs-sway"
+          />
           <path
             d="M0 44 C 130 20, 270 66, 400 34 V60 H0 Z"
             className="fill-background"
@@ -253,7 +258,7 @@ async function Overview() {
           <Link
             key={href}
             href={href}
-            className="flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border bg-card p-3 text-center text-sm font-semibold shadow-sm transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]"
+            className="rs-lift flex min-h-28 flex-col items-center justify-center gap-2 rounded-2xl border bg-card p-3 text-center text-sm font-semibold shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           >
             <span className="flex size-12 items-center justify-center rounded-full bg-primary text-primary-foreground shadow-sm">
               <Icon className="size-6" aria-hidden />
@@ -346,7 +351,7 @@ function Stat({
       </span>
       <div className="flex min-w-0 flex-col gap-0.5">
         <span className="text-sm text-muted-foreground">{label}</span>
-        <span className="text-2xl font-bold">{value}</span>
+        <RollingText text={value} className="text-2xl font-bold" />
         <span className="text-xs text-muted-foreground">{hint}</span>
       </div>
     </>
@@ -356,7 +361,7 @@ function Stat({
       href={href}
       className={cn(
         box,
-        "transition-transform outline-none hover:-translate-y-0.5 focus-visible:ring-3 focus-visible:ring-ring/50",
+        "rs-lift outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
       )}
     >
       {body}

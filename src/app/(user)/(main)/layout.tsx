@@ -2,24 +2,21 @@ import { Suspense } from "react";
 
 import {
   CustomerNav,
-  CustomerSidebarNav,
+  CustomerTopNav,
 } from "@/components/customer/customer-nav";
 import {
   UnreadBadge,
   UnreadBadgeMirror,
 } from "@/components/customer/unread-badge";
 import { AppHeader } from "@/components/shared/app-header";
-import {
-  DesktopOfflineBand,
-  PortalSidebar,
-} from "@/components/shared/portal-sidebar";
 import { getUnreadInfo } from "@/lib/data/customer";
 import { getT } from "@/lib/i18n/server";
 
 /**
- * Home, Notifications, Help and Profile (redesign 2026-12-12):
- *  - phones: red top bar + bottom navigation bar;
- *  - wide screens: the red sidebar (logo, menu, Install, Logout).
+ * Home, Notifications, Help and Profile. Airy redesign (2026-12-23):
+ *  - phones: white glass top bar + a floating pill bar at the bottom;
+ *  - wide screens: the same top bar with the menu as pill tabs in it
+ *    (it used to be a red sidebar).
  * (/shops/select sits outside this group: during onboarding there is no
  * home yet, so it has no menu.)
  */
@@ -31,18 +28,14 @@ export default async function Layout({
   const t = await getT();
   return (
     <>
-      <AppHeader section={t("brand.cardHolder")} phoneOnly language />
-      <div className="flex flex-1">
-        <PortalSidebar subtitle={t("brand.cardHolder")} language>
-          <CustomerSidebarNav notificationsBadge={<UnreadBadgeMirror />} />
-        </PortalSidebar>
-        <div className="flex min-w-0 flex-1 flex-col">
-          <DesktopOfflineBand />
-          {/* pb-24: room for the bottom bar on phones */}
-          <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col pb-24 md:pb-6">
-            {children}
-          </div>
-        </div>
+      <AppHeader
+        section={t("brand.cardHolder")}
+        language
+        nav={<CustomerTopNav notificationsBadge={<UnreadBadgeMirror />} />}
+      />
+      {/* pb-28: room for the floating bottom bar on phones */}
+      <div className="mx-auto flex w-full max-w-5xl flex-1 flex-col pb-28 md:pb-6">
+        {children}
       </div>
       <CustomerNav
         notificationsBadge={

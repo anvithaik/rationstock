@@ -22,12 +22,12 @@ import { cn } from "@/lib/utils";
 export default async function LandingPage() {
   const t = await getT();
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-1 flex-col gap-10 px-4 py-12">
+    <main className="rs-stagger mx-auto flex w-full max-w-2xl flex-1 flex-col gap-10 px-4 py-12">
       <div className="-mt-8 -mb-4 flex justify-end">
         <LanguageToggle />
       </div>
       <section className="flex flex-col gap-4 text-center">
-        <BrandMark className="mx-auto size-24" />
+        <BrandMark className="rs-float mx-auto size-24" />
         <h1 className="text-4xl font-bold tracking-tight text-primary">
           {APP_NAME}
         </h1>
@@ -37,7 +37,10 @@ export default async function LandingPage() {
         </p>
         <p className="text-muted-foreground">{t("landing.intro")}</p>
         <div className="flex justify-center">
-          <Link href="/login" className={cn(buttonVariants({ size: "lg" }))}>
+          <Link
+            href="/login"
+            className={cn(buttonVariants({ size: "lg" }), "rs-shine")}
+          >
             {t("landing.getStarted")}
           </Link>
         </div>
@@ -96,7 +99,7 @@ function Feature({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col gap-2 rounded-xl border bg-card p-4">
+    <div className="rs-lift flex flex-col gap-2 rounded-xl border bg-card p-4">
       <div className="text-primary">{icon}</div>
       <h3 className="font-semibold">{title}</h3>
       <p className="text-sm text-muted-foreground">{children}</p>

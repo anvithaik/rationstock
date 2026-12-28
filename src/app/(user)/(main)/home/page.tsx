@@ -77,9 +77,9 @@ async function Home() {
   const firstName = profile.full_name?.trim().split(/\s+/)[0];
 
   return (
-    <main className="flex flex-col gap-6 px-4 py-6 md:px-6">
+    <main className="rs-stagger flex flex-col gap-6 px-4 py-6 md:px-6">
       {/* 1 + 2. Hero: greeting, my shop, open status + today's timings */}
-      <section className="relative overflow-hidden rounded-3xl bg-linear-to-br from-primary to-[#a80026] p-5 text-primary-foreground shadow-md">
+      <section className="rs-hero-glow relative overflow-hidden rounded-3xl bg-linear-to-br from-primary to-[#a80026] p-5 text-primary-foreground shadow-md">
         <HeroWave />
         <div className="relative flex flex-col gap-4">
           <p className="text-xl font-bold">
@@ -301,6 +301,7 @@ function HeroWave() {
         d="M180 200 C 260 150, 330 170, 400 90 V200 Z"
         fill="#ffc928"
         opacity="0.9"
+        className="rs-sway"
       />
       <path
         d="M120 200 C 230 130, 320 150, 400 60"
@@ -329,7 +330,7 @@ function QuickAction({
     <Link
       href={href}
       className={cn(
-        "flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-center text-xs font-semibold shadow-sm transition-transform outline-none focus-visible:ring-3 focus-visible:ring-ring/50 active:scale-[0.98]",
+        "rs-lift flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl px-2 py-2 text-center text-xs font-semibold shadow-sm outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
         tone === "dark"
           ? "bg-primary text-primary-foreground"
           : "bg-secondary text-secondary-foreground",

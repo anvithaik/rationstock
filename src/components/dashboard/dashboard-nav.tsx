@@ -157,10 +157,10 @@ function SideLinks({
                 onClick={onNavigate}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center gap-3 rounded-lg px-3 text-sm font-medium transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+                  "flex h-11 items-center gap-3 rounded-full px-4 text-sm font-semibold transition-colors outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
                   active
-                    ? "bg-primary/10 text-primary"
-                    : "text-muted-foreground hover:bg-muted hover:text-foreground",
+                    ? "bg-primary text-primary-foreground shadow-[0_8px_18px_-10px_rgb(213_0_50/0.7)]"
+                    : "text-foreground/80 hover:bg-accent",
                 )}
               >
                 <Icon className="size-5" aria-hidden />
@@ -174,11 +174,11 @@ function SideLinks({
   );
 }
 
-/** Desktop: sidebar. */
+/** Desktop: white glass sidebar (airy redesign, 2026-12-23). */
 export function DashboardSidebar() {
   return (
-    <aside className="hidden w-60 shrink-0 border-r md:block">
-      <div className="sticky top-18">
+    <aside className="hidden w-64 shrink-0 p-3 md:block">
+      <div className="sticky top-20 rounded-3xl border bg-white/70 shadow-[0_10px_30px_-24px_rgb(61_16_24/0.35)] backdrop-blur-xl">
         <SideLinks items={NAV_ITEMS} />
       </div>
     </aside>
@@ -190,16 +190,18 @@ export function DashboardBottomNav() {
   const t = useT();
   const [moreOpen, setMoreOpen] = useState(false);
   const tab =
-    "relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+    "relative flex min-h-12 flex-1 flex-col items-center justify-center gap-0.5 rounded-full px-1 text-[10px] font-semibold transition-all duration-300 outline-none focus-visible:ring-3 focus-visible:ring-ring/50";
+  const on =
+    "flex-[1.5] flex-row gap-1.5 bg-primary text-xs text-primary-foreground shadow-[0_8px_18px_-10px_rgb(213_0_50/0.8)]";
 
   return (
     <nav
       aria-label={t("owner.nav.menu")}
-      className="fixed inset-x-0 bottom-0 z-20 border-t bg-card/95 pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgb(61_16_24/0.06)] backdrop-blur md:hidden"
+      className="fixed inset-x-3 bottom-[calc(0.75rem+env(safe-area-inset-bottom))] z-20 rounded-full border bg-card/90 p-1.5 shadow-[0_14px_34px_-14px_rgb(61_16_24/0.45)] backdrop-blur-xl md:hidden"
     >
       <WithPathname>
         {(pathname) => (
-          <div className="flex">
+          <div className="flex gap-1">
             {BOTTOM_ITEMS.map(({ href, short, icon: Icon }) => {
               const active = isActive(pathname, href);
               return (
@@ -207,12 +209,9 @@ export function DashboardBottomNav() {
                   key={href}
                   href={href}
                   aria-current={active ? "page" : undefined}
-                  className={cn(
-                    tab,
-                    active ? "text-primary" : "text-muted-foreground",
-                  )}
+                  className={cn(tab, active ? on : "text-muted-foreground")}
                 >
-                  <TabIcon icon={Icon} active={active} />
+                  <Icon className="size-5" aria-hidden />
                   {t(short)}
                 </Link>
               );
@@ -221,12 +220,10 @@ export function DashboardBottomNav() {
               <SheetTrigger
                 className={cn(
                   tab,
-                  moreActive(pathname)
-                    ? "text-primary"
-                    : "text-muted-foreground",
+                  moreActive(pathname) ? on : "text-muted-foreground",
                 )}
               >
-                <TabIcon icon={MenuIcon} active={moreActive(pathname)} />
+                <MenuIcon className="size-5" aria-hidden />
                 {t("owner.nav.more")}
               </SheetTrigger>
               <SheetContent side="bottom">
@@ -248,32 +245,4 @@ export function DashboardBottomNav() {
 
 function moreActive(pathname: string | null): boolean {
   return MORE_ITEMS.some((item) => isActive(pathname, item.href));
-}
-
-/** Bottom-bar icon: the current tab gets a red line on top and a soft pill. */
-function TabIcon({
-  icon: Icon,
-  active,
-}: {
-  icon: LucideIcon;
-  active: boolean;
-}) {
-  return (
-    <>
-      {active && (
-        <span
-          className="absolute inset-x-4 top-0 h-1 rounded-b-full bg-primary"
-          aria-hidden
-        />
-      )}
-      <span
-        className={cn(
-          "flex h-8 w-12 items-center justify-center rounded-full",
-          active && "bg-primary/10",
-        )}
-      >
-        <Icon className="size-6" aria-hidden />
-      </span>
-    </>
-  );
 }

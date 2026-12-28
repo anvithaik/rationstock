@@ -5,13 +5,13 @@ import {
   ClockIcon,
   PackageCheckIcon,
   PackageXIcon,
-  RadioIcon,
   type LucideIcon,
 } from "lucide-react";
 import { useEffect, useState } from "react";
 
 import { ReportStockDialog } from "@/components/customer/report-stock-dialog";
 import { useT } from "@/components/i18n/language-provider";
+import { RollingText } from "@/components/shared/rolling-text";
 import {
   CardStockView,
   type CardStockCell,
@@ -215,8 +215,12 @@ export function LiveStock({
       <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
         <span>{t("stock.disclaimer")}</span>
         {live && (
-          <span className="flex items-center gap-1 text-stock-available">
-            <RadioIcon className="size-3.5" aria-hidden />
+          <span className="flex items-center gap-1.5 text-stock-available">
+            {/* pulsing dot: the page is receiving live updates */}
+            <span className="relative flex size-2" aria-hidden>
+              <span className="absolute inline-flex size-full animate-ping rounded-full bg-stock-available opacity-75 motion-reduce:animate-none" />
+              <span className="relative inline-flex size-2 rounded-full bg-stock-available" />
+            </span>
             {t("stock.live")}
           </span>
         )}
@@ -282,7 +286,7 @@ function SummaryTile({
         <Icon className="size-5" aria-hidden />
       </span>
       <span className="text-xs text-muted-foreground">{label}</span>
-      <span className="text-sm leading-tight font-bold">{value}</span>
+      <RollingText text={value} className="text-sm leading-tight font-bold" />
     </div>
   );
 }

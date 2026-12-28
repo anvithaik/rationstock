@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { compressImage } from "@/lib/utils/image";
 import {
   parseQuantity,
+  tidyQuantityText,
   STOCK_STATUS_LABELS,
   type StockRowInput,
   type StockStatus,
@@ -440,7 +441,12 @@ export function BoardScan({
                         onChange={(e) =>
                           setStockRows((rows) =>
                             rows.map((r, i) =>
-                              i === index ? { ...r, text: e.target.value } : r,
+                              i === index
+                                ? {
+                                    ...r,
+                                    text: tidyQuantityText(e.target.value),
+                                  }
+                                : r,
                             ),
                           )
                         }

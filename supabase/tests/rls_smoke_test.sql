@@ -27,6 +27,7 @@ declare
   v_shop_b uuid;
   v_shop_c uuid;
   v_rice   uuid;
+  v_items  int;    -- active items (8 since the board items, Phase 6)
   v_n      bigint;
   v_txt    text;
   v_bool   boolean;
@@ -47,7 +48,9 @@ begin
 
   -- the super admin is set manually with SQL (trusted role), like the real seed script
   update public.profiles set role = 'super_admin' where id = v_admin;
-  select id into v_rice from public.items where name_en = 'Rice';
+  -- Phase 12: data-independent — first active item, whatever its name now
+  select id into v_rice from public.items where is_active order by sort_order limit 1;
+  select count(*) into v_items from public.items where is_active;
 
   -- T01: profile created automatically from Google metadata
   select count(*) into v_n from public.profiles
@@ -119,7 +122,8 @@ begin
   perform set_config('request.jwt.claims', json_build_object('sub', v_customer, 'role', 'authenticated')::text, true);
 
   -- T07: pending shops are invisible to customers
-  select count(*) into v_n from public.shops;
+  -- (Phase 12: only the test's own shops — production has real shops too)
+  select count(*) into v_n from public.shops where id in (v_shop_a, v_shop_b, v_shop_c);
   if v_n = 0 then v_pass := v_pass + 1; v_ok := v_ok || ' T07';  -- customer sees no pending shops
   else v_fail := v_fail + 1; v_log := v_log || E'\nFAIL T07 customer saw ' || v_n || ' shops'; end if;
 
@@ -146,11 +150,11 @@ begin
   perform public.approve_shop(v_shop_a);
   perform public.approve_shop(v_shop_b);
 
-  -- T10: approve_shop -> status, role, 7 items x 4 cards = 28 stock rows
+  -- T10: approve_shop -> status, role, (active items) x 4 cards stock rows
   select count(*) into v_n from public.stock where shop_id = v_shop_a and status = 'out_of_stock';
   select (s.status = 'approved' and s.approved_by = v_admin and p.role = 'shop_admin') into v_bool
     from public.shops s join public.profiles p on p.id = s.owner_id where s.id = v_shop_a;
-  if v_n = 28 and v_bool then v_pass := v_pass + 1; v_ok := v_ok || ' T10';  -- approve_shop: approved, owner -> shop_admin, 28 stock rows
+  if v_n = v_items * 4 and v_bool then v_pass := v_pass + 1; v_ok := v_ok || ' T10';  -- approve_shop: approved, owner -> shop_admin, items x 4 stock rows
   else v_fail := v_fail + 1; v_log := v_log || E'\nFAIL T10 stock rows=' || v_n || ' ok=' || coalesce(v_bool::text, 'null'); end if;
 
   -- T11: approving twice is refused
@@ -258,8 +262,8 @@ begin
   else v_fail := v_fail + 1; v_log := v_log || E'\nFAIL T22 customer saw ' || v_n || ' profiles'; end if;
 
   -- T23: customer sees approved shops (A, B) and their stock, not pending C
-  select count(*) into v_n from public.shops;
-  if v_n = 2 and (select count(*) from public.stock where shop_id = v_shop_a) = 28
+  select count(*) into v_n from public.shops where id in (v_shop_a, v_shop_b, v_shop_c);
+  if v_n = 2 and (select count(*) from public.stock where shop_id = v_shop_a) = v_items * 4
   then v_pass := v_pass + 1; v_ok := v_ok || ' T23';  -- customer sees 2 approved shops + their stock
   else v_fail := v_fail + 1; v_log := v_log || E'\nFAIL T23 shops=' || v_n; end if;
 
@@ -313,7 +317,8 @@ begin
 
   -- ======================================================= SUSPEND =========
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
-  update public.shops set status = 'suspended' where id = v_shop_a;
+  -- (Phase 12 fix: a reason is required since Phase 4 — use the app's RPC)
+  perform public.suspend_shop(v_shop_a, 'Phase 12 security test');
 
   perform set_config('request.jwt.claims', json_build_object('sub', v_owner_a, 'role', 'authenticated')::text, true);
   update public.stock set quantity = 1 where shop_id = v_shop_a;
@@ -333,8 +338,8 @@ begin
     perform 1 from public.stock limit 1;
     v_fail := v_fail + 1; v_log := v_log || E'\nFAIL T31 anon read stock';
   exception when others then
-    if (select count(*) from public.items) = 7
-    then v_pass := v_pass + 1; v_ok := v_ok || ' T31';  -- anon: stock denied, 7 items readable
+    if (select count(*) from public.items where is_active) = v_items
+    then v_pass := v_pass + 1; v_ok := v_ok || ' T31';  -- anon: stock denied, item list readable
     else v_fail := v_fail + 1; v_log := v_log || E'\nFAIL T31 anon item count'; end if;
   end;
 

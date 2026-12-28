@@ -105,7 +105,7 @@ function NavLinks(props: NavProps) {
   );
 }
 
-/** Wide screens: the menu inside the red PortalSidebar. */
+/** Wide screens: the menu inside the PortalSidebar. */
 export function AdminSidebarNav({ badges }: { badges?: NavBadges }) {
   return <NavLinks badges={badges} />;
 }
@@ -120,21 +120,21 @@ export function AdminMobileNav({ badges }: { badges?: NavBadges }) {
           <Button
             variant="ghost"
             size="icon"
-            className="text-white hover:bg-white/15 hover:text-white md:hidden"
+            className="md:hidden"
             aria-label="Open menu"
           />
         }
       >
         <MenuIcon />
       </SheetTrigger>
-      {/* The drawer is red like the desktop sidebar. */}
+      {/* The drawer looks like the desktop sidebar (white glass). */}
       <SheetContent
         side="left"
-        className="border-none bg-linear-to-b from-sidebar to-[#8f0021] text-sidebar-foreground"
+        className="border-sidebar-border bg-background text-sidebar-foreground"
       >
         <SheetHeader>
-          <SheetTitle className="text-white">
-            <BrandLogo tone="onDark" subtitle="Super Admin" />
+          <SheetTitle>
+            <BrandLogo subtitle="Super Admin" />
           </SheetTitle>
         </SheetHeader>
         <div className="px-3">

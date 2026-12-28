@@ -27,6 +27,7 @@ import { OFFLINE_SAVE_MESSAGE, isOffline } from "@/lib/offline/network";
 import { cn } from "@/lib/utils";
 import {
   parseQuantity,
+  tidyQuantityText,
   STOCK_STATUS_LABELS,
   STOCK_STATUSES,
   type StockRowInput,
@@ -314,7 +315,12 @@ export function StockGrid({
                           placeholder="0"
                           value={row.quantityText}
                           aria-invalid={!!error}
-                          onChange={(e) => changeQuantity(key, e.target.value)}
+                          onChange={(e) =>
+                            changeQuantity(
+                              key,
+                              tidyQuantityText(e.target.value),
+                            )
+                          }
                         />
                       </div>
                       <div className="flex flex-col gap-1">
